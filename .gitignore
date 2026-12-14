@@ -1,0 +1,19 @@
+# Byte-compiled / Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+# Runtime SQLite databases, logs & local signed manifest (auto-generated on startup / --init-db)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+vajra_model_manifest.json
+# Local backup & packaged ZIP outputs
+backup_checkpoint/
+dist_output/
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
