@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>VAJRA-GRID | Unified 11 kV Substation Cyber-Physical Application</title>
+<style>
+  /* ============================================================
+     VAJRA-GRID console. Flat navy, one green signal colour, mono type.
+     Surfaces are separated by tone and spacing, not by borders.
+     ============================================================ */
+  :root {
+    --bg:#0a1424;          /* page, flat navy */
+    --rail:#081020;        /* side rail, one step darker */
+    --panel:#0e1b31;       /* panels and cards */
+    --panel-2:#13233f;     /* inputs, buttons, raised rows */
+    --hover:#192b4b;
+    --rule:#1b3050;        /* only used inside charts and the SLD */
+    --ink:#d8e4f5;
+    --muted:#7d92b2;
+    --green:#3ddc97;       /* signal */
+    --green-dim:#238b63;   /* shaded green for fills and markers */
+    --green-soft:rgba(61,220,151,.11);
+    --amber:#e6b85c;  --amber-soft:rgba(230,184,92,.12);
+    --red:#ff5c73;    --red-soft:rgba(255,92,115,.13);
+    --mono:"JetBrains Mono","Fira Code","Share Tech Mono",ui-monospace,"Cascadia Code","Segoe UI Mono",Consolas,monospace;
+    --display:"Orbitron","JetBrains Mono",ui-monospace,Consolas,monospace;
+    --asset-filter:none;
+    /* legacy names still referenced by older rules and scripts */
+    --surface:var(--panel); --accent:var(--green); --accent-soft:var(--green-soft); --thin:var(--rule);
+    --danger:var(--red); --warning:var(--amber); --success:var(--green); --serif:var(--mono);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { font-size:16px; }
+  body {
+    background:var(--bg); color:var(--ink); font:13.5px/1.55 var(--mono);
+    font-variant-numeric:tabular-nums; display:grid; grid-template-columns:228px minmax(0,1fr); min-height:100vh;
+  }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+  a { color:var(--green); text-decoration:none; font-weight:600; }
+  a:hover { text-decoration:underline; }
+  .muted, small { color:var(--muted); }
+
+  /* ---------- rail ---------- */
+  aside { background:var(--rail); padding:18px 0 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow:auto; }
+  .brand { padding:0 20px 14px; }
+  .brand h1 { font:700 17px var(--display); letter-spacing:.16em; color:var(--green); }
+  .brand .tag { display:block; margin-top:6px; font:500 10.5px var(--mono); color:var(--muted); letter-spacing:.1em; text-transform:uppercase; }
+  nav { flex:1; padding:4px 10px; }
+  .nav-group { margin:14px 10px 4px; font:600 10px var(--mono); letter-spacing:.18em; color:var(--muted); opacity:.75; }
+  nav button {
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:4px;
+    color:var(--muted); padding:8px 10px; font:500 12.5px var(--mono); cursor:pointer; transition:background .15s,color .15s;
+  }
+  nav button .k { margin-left:auto; font-size:10px; opacity:.45; }
+  nav button:hover { background:var(--panel); color:var(--ink); }
+  nav button[aria-current="page"] { background:var(--green-soft); color:var(--green); }
+  .aside-footer { padding:12px 20px 0; font:11px var(--mono); color:var(--muted); display:grid; gap:6px; }
+  .aside-footer .demo { justify-self:start; }
+  .aside-footer .b { width:100%; margin-top:8px; }
+
+  /* ---------- top bar ---------- */
+  .main-wrap { min-width:0; display:flex; flex-direction:column; }
+  header {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 22px;
+    padding:12px 28px; background:var(--bg); position:sticky; top:0; z-index:10; font:12px var(--mono);
+  }
+  .header-metrics { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; }
+  .pill { background:none; padding:0; font:600 12px var(--mono); color:var(--muted); letter-spacing:.02em; }
+  .pill.inv { color:var(--green); }
+  .pill.warn { color:var(--amber); }
+  .demo { font:600 10.5px var(--mono); letter-spacing:.12em; color:var(--amber); background:var(--amber-soft); padding:3px 8px; border-radius:3px; }
+  #live-toggle[aria-pressed="true"]::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:8px; animation:beat 2.2s ease-in-out infinite; }
+  #live-toggle[aria-pressed="false"]::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--amber); margin-right:8px; }
+  @keyframes beat { 0%,100%{opacity:.35} 50%{opacity:1} }
+  main { padding:8px 28px 48px; min-width:0; }
+  section { display:none; }
+  section.on { display:block; animation:enter .18s ease-out; }
+  @keyframes enter { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+  /* ---------- headings, panels ---------- */
+  h2 { font:600 11.5px var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--green); margin:26px 0 12px; }
+  h2:first-child { margin-top:10px; }
+  .panel { background:var(--panel); border-radius:6px; padding:16px 18px; margin-bottom:14px; }
+  .panel-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; font:600 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .form { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; }
+  .panel.form { align-items:flex-end; }
+  label { display:flex; flex-direction:column; gap:5px; font:600 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  label.chk { flex-direction:row; align-items:center; gap:8px; padding:5px 0; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:500; font-size:12px; color:var(--ink); }
+  input[type="checkbox"] { accent-color:var(--green); width:15px; height:15px; }
+  input, select, textarea { background:var(--panel-2); color:var(--ink); border:0; border-radius:4px; padding:8px 10px; font:12.5px var(--mono); text-transform:none; letter-spacing:0; }
+  input::placeholder { color:var(--muted); opacity:.7; }
+  input[type="number"] { width:92px; }
+  button.b { background:var(--panel-2); color:var(--ink); border:0; border-radius:4px; padding:8px 13px; font:600 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; cursor:pointer; transition:background .15s,color .15s; }
+  button.b:hover { background:var(--hover); color:var(--green); }
+  button.b.primary { background:var(--green); color:#06210f; }
+  button.b.primary:hover { background:#63e8b0; color:#06210f; }
+  button.b:disabled { opacity:.45; cursor:not-allowed; }
+  details summary { cursor:pointer; font:600 11px var(--mono); color:var(--green); margin-top:10px; letter-spacing:.06em; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .chip { background:var(--panel-2); border:0; border-radius:99px; padding:5px 12px; font:600 10.5px var(--mono); letter-spacing:.08em; color:var(--muted); cursor:pointer; }
+  .chip:hover { color:var(--ink); }
+  .chip[aria-pressed="true"] { background:var(--green-soft); color:var(--green); }
+
+  /* ---------- cards ---------- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:12px; }
+  .two-col { display:grid; grid-template-columns:1.45fr 1fr; gap:14px; align-items:start; }
+  .card { background:var(--panel); border-radius:6px; padding:14px 16px; min-width:0; overflow-wrap:anywhere; }
+  .card b { display:block; font:600 13px var(--mono); margin-bottom:3px; color:var(--ink); }
+  .card b::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:9px; background:var(--muted); vertical-align:middle; position:relative; top:-1px; }
+  .card.ok b::before { background:var(--green); }
+  .card.warn b::before { background:var(--amber); }
+  .card.bad b::before { background:var(--red); }
+  .card b.big { font:600 30px var(--mono) !important; letter-spacing:-.02em; margin-bottom:2px; }
+  .card b.big::before { display:none; }
+  .card.ok b.big { color:var(--green); } .card.warn b.big { color:var(--amber); } .card.bad b.big { color:var(--red); }
+  .card.warn { background:rgba(230,184,92,.07); } .card.bad { background:var(--red-soft); }
+  .panel .card { background:var(--panel-2); }
+  .panel .card.warn { background:rgba(230,184,92,.10); } .panel .card.bad { background:rgba(255,92,115,.14); }
+  .card small { display:block; margin-top:3px; font:12px/1.5 var(--mono); color:var(--muted); }
+  .card .b { margin-top:10px; margin-right:6px; }
+  .t-ok { color:var(--green); font-weight:600; }
+  .t-warn { color:var(--amber); font-weight:600; }
+  .t-bad { color:var(--red); background:var(--red-soft); padding:1px 7px; border-radius:3px; font-weight:600; }
+
+  /* ---------- pipeline ---------- */
+  .stepper { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  .step { background:var(--panel-2); border-radius:5px; padding:10px; font:11.5px var(--mono); color:var(--muted); }
+  .step.PASS { background:var(--green-soft); color:var(--green); }
+  .step.WARN, .step.BYPASS { background:var(--amber-soft); color:var(--amber); }
+  .step.BLOCK { background:var(--red-soft); color:var(--red); }
+  .step.wait { opacity:.4; }
+  .stage { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-bottom:10px; }
+  .stage.locked { display:block; opacity:.45; padding:8px 12px; font:12px var(--mono); background:var(--panel); border-radius:5px; }
+  .ck { display:grid; grid-template-columns:56px minmax(0,1fr); gap:8px; font:12px/1.5 var(--mono); padding:4px 0; }
+  .check-status { display:inline-flex; align-items:center; justify-content:center; width:48px; border-radius:3px; padding:2px 4px; font:700 10px var(--mono); letter-spacing:.06em; }
+  .check-pass { color:var(--green); background:var(--green-soft); }
+  .check-fail { color:var(--red); background:var(--red-soft); }
+  .check-warn { color:var(--amber); background:var(--amber-soft); }
+
+  /* ---------- tables ---------- */
+  .tw { background:var(--panel); border-radius:6px; overflow:auto; max-height:430px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; font:12px var(--mono); }
+  th, td { text-align:left; padding:9px 14px; vertical-align:top; }
+  th { position:sticky; top:0; background:var(--panel); color:var(--muted); font:600 10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  td { color:var(--ink); }
+  tbody tr:nth-child(even) td, tr:nth-child(even) td { background:rgba(19,35,63,.45); }
+  tr:hover td { background:var(--panel-2); }
+
+  /* ---------- SLD ---------- */
+  #sld-stage { position:relative; width:100%; background:#0b172b; border-radius:6px; overflow:hidden; }
+  svg#sld-svg { width:100%; height:auto; display:block; user-select:none; background:transparent; }
+  .sld-node { cursor:pointer; }
+  .sld-node:hover .node-frame { stroke:var(--green) !important; }
+  #sld-svg text { fill:#c9d8ee; font-family:var(--mono); }
+  #sld-svg #bus-telemetry-txt { fill:var(--green); }
+  #sld-svg .node-frame { stroke:#4f6a93 !important; fill:#0e1b31 !important; }
+  #sld-svg .busbar-live { stroke:var(--green); }
+  #sld-svg .sld-metal { stroke:#8ba3c4; fill:none; stroke-width:2; }
+  #sld-svg .sld-equipment { fill:#0e1b31; stroke:#4f6a93; stroke-width:1.5; }
+  #sld-svg .sld-label { fill:#9bb0cf; font-size:9px; }
+  #sld-svg .sld-status { fill:var(--green); font-size:9px; font-weight:700; }
+  #sld-svg .breaker-contact { stroke:#dbe7f7; stroke-width:3.2; stroke-linecap:round; }
+  #sld-svg .breaker-terminal { fill:#dbe7f7; stroke:#0b172b; stroke-width:1; }
+  #sld-svg .ct-ring { fill:none; stroke:#7d92b2; stroke-width:1.7; }
+  #sld-svg .earth-symbol { stroke:var(--amber); stroke-width:2; fill:none; stroke-linecap:round; }
+  #sld-svg .equipment-tag { fill:#8ba3c4; font-size:8px; font-weight:600; }
+  #sld-svg .breaker-hit { fill:transparent; stroke:transparent; }
+  #sld-svg [stroke="#000"] { stroke:#4f6a93; }
+  #sld-svg [fill="#000"] { fill:#13233f; }
+  #sld-svg text[fill="#fff"], #sld-svg text[fill="#ffffff"] { fill:#d8e4f5; }
+  #sld-svg rect[fill="#fff"], #sld-svg rect[fill="#ffffff"], #sld-svg rect[fill="#f2f2f2"] { fill:#13233f; }
+  #sld-svg pattern line { stroke:#1f3558; }
+  #sld-svg image { filter:var(--asset-filter); }
+  .energized-flow { stroke:var(--green) !important; stroke-dasharray:none !important; animation:glow 3.4s ease-in-out infinite !important; }
+  @keyframes glow { 0%,100%{opacity:.85} 50%{opacity:1} }
+  @keyframes tripFlash { 0%,100%{opacity:1} 50%{opacity:.25} }
+  .trip-flash { animation:tripFlash .6s linear 4; }
+  .sld-legend { display:flex; flex-wrap:wrap; gap:16px; width:100%; padding-top:10px; color:var(--muted); font:11px var(--mono); }
+  .sld-legend span { display:inline-flex; align-items:center; gap:7px; }
+  .legend-line { display:inline-block; width:22px; height:3px; border-radius:3px; }
+  .legend-line.live { background:var(--green); } .legend-line.idle { background:#4f6a93; }
+  .legend-dot.alarm { width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .legend-lock { width:9px; height:9px; border:2px solid var(--amber); transform:rotate(45deg); }
+
+  /* ---------- charts, telemetry, assets ---------- */
+  canvas.scope, .scope { width:100%; height:165px; display:block; background:#081120 !important; border-radius:5px; }
+  .card svg[role="img"] { display:block; width:100%; height:auto; margin-top:8px; border-radius:5px; }
+  .telemetry-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:10px 0 6px; font:11px var(--mono); }
+  .telemetry-live { color:var(--green); font-weight:600; } .telemetry-fault { color:var(--red); font-weight:600; }
+  .telemetry-delta { color:var(--muted); } .telemetry-samples { color:var(--muted); margin-left:auto; }
+  .telemetry-legend { display:flex; gap:16px; flex-wrap:wrap; margin:4px 0 6px; font:11px var(--mono); color:var(--muted); }
+  .telemetry-legend span::before { content:""; display:inline-block; width:18px; height:3px; margin:0 7px 3px 0; vertical-align:middle; background:var(--green); border-radius:2px; }
+  .telemetry-legend .legend-reported::before { height:0; background:transparent; border-top:2px dashed var(--amber); }
+  .asset-preview { width:100%; height:125px; object-fit:cover; border-radius:5px; margin-top:8px; display:block; filter:var(--asset-filter); background:var(--panel-2); }
+  .upload-status { color:var(--green); font:11px var(--mono); margin-top:6px; }
+  #msg:empty { display:none; }
+  #msg { min-height:30px; margin:8px 0 6px; padding:6px 12px; border-radius:4px; font:600 12px var(--mono); color:var(--muted); }
+  #msg.active-ok { background:var(--green-soft); color:var(--green); }
+  #msg.active-bad { background:var(--red-soft); color:var(--red); }
+  dialog { background:var(--panel); color:var(--ink); border:0; border-radius:8px; padding:20px; max-width:480px; width:92%; margin:auto; }
+  dialog::backdrop { background:rgba(4,9,18,.75); }
+
+  /* ---------- timeline ---------- */
+  .tl-row { display:grid; grid-template-columns:74px 132px minmax(0,1fr); gap:12px; padding:9px 12px; border-radius:4px; cursor:pointer; font:12px var(--mono); align-items:baseline; }
+  .tl-row:hover, .tl-row[aria-expanded="true"] { background:var(--panel-2); }
+  .tl-kind { font-weight:700; letter-spacing:.06em; font-size:10.5px; }
+  .tl-kind.g { color:var(--green); } .tl-kind.a { color:var(--amber); } .tl-kind.r { color:var(--red); } .tl-kind.m { color:var(--muted); }
+  .tl-detail { margin:2px 12px 10px 218px; padding:10px 12px; background:var(--bg); border-radius:4px; font:11.5px/1.6 var(--mono); color:var(--muted); white-space:pre-wrap; word-break:break-all; }
+  .attn { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--panel); border:0; border-radius:6px; padding:12px 16px; margin-bottom:8px; cursor:pointer; font:12.5px var(--mono); color:var(--ink); transition:background .15s; }
+  .attn:hover { background:var(--panel-2); }
+  .attn i { width:8px; height:8px; border-radius:50%; flex:none; } .attn .go { margin-left:auto; color:var(--muted); font-size:11px; }
+  .attn.ok { cursor:default; color:var(--muted); }
+
+  /* ---------- palette and toasts ---------- */
+  .pal-back { position:fixed; inset:0; background:rgba(4,9,18,.72); z-index:40; display:none; }
+  .pal-back.on { display:block; }
+  .pal { width:min(580px,92vw); margin:12vh auto 0; background:var(--panel); border-radius:8px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .pal input { width:100%; padding:16px 18px; background:var(--panel-2); border-radius:0; font-size:14px; }
+  .pal ul { list-style:none; max-height:50vh; overflow:auto; padding:6px; }
+  .pal li { padding:9px 12px; border-radius:4px; cursor:pointer; display:flex; gap:10px; font:12.5px var(--mono); color:var(--ink); }
+  .pal li small { margin-left:auto; color:var(--muted); font-size:11px; }
+  .pal li[aria-selected="true"] { background:var(--green-soft); color:var(--green); }
+  .pal .hint { padding:8px 14px 10px; font:10.5px var(--mono); color:var(--muted); }
+  .toasts { position:fixed; right:20px; bottom:20px; display:grid; gap:8px; z-index:50; }
+  .toast { background:var(--panel-2); border-radius:6px; padding:11px 16px; max-width:380px; font:12px/1.5 var(--mono); cursor:pointer; box-shadow:0 8px 30px rgba(0,0,0,.4); animation:enter .2s ease-out; }
+  .toast.r { background:#3a1b2a; color:#ffd5dc; } .toast.a { background:#3a3020; color:#ffe6b0; } .toast.g { background:#103228; color:#bff5de; }
+
+  @media (max-width:980px) {
+    body { display:block; }
+    aside { position:fixed; bottom:0; left:0; right:0; top:auto; height:56px; z-index:30; flex-direction:row; padding:0; overflow-x:auto; overflow-y:hidden; background:var(--rail); }
+    .brand, .aside-footer, .nav-group { display:none; }
+    nav { display:flex; padding:6px; gap:4px; flex:none; }
+    nav button { width:auto; white-space:nowrap; padding:8px 12px; } nav button .k { display:none; }
+    header { padding:10px 16px; position:static; } main { padding:6px 16px 80px; }
+    .two-col, .stage { grid-template-columns:1fr; } .stepper { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .toasts { left:12px; right:12px; bottom:68px; }
+    .tl-row { grid-template-columns:60px minmax(0,1fr); } .tl-row .tl-kind { grid-column:2; } .tl-row span:last-child { grid-column:1/-1; } .tl-detail { margin-left:12px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+
+  /* ============================================================
+     Reference-inspired visual refresh: deep black + electric lime,
+     clean geometric sans-serif typography, spacious outlined cards.
+     Functional markup and application behaviour remain unchanged.
+     ============================================================ */
+  :root {
+    --bg:#000000;
+    --rail:#000000;
+    --panel:#000501;
+    --panel-2:#071009;
+    --hover:#101b0d;
+    --rule:#1d4a12;
+    --ink:#f0f4ed;
+    --muted:#9ba99a;
+    --blue:#76f000;
+    --green:#76f000;
+    --green-dim:#3d9d18;
+    --green-soft:rgba(118,240,0,.10);
+    --amber:#e6c75b; --amber-soft:rgba(230,199,91,.12);
+    --red:#ff6878; --red-soft:rgba(255,104,120,.12);
+    --mono:'Poppins', 'Segoe UI', Arial, sans-serif;
+    --display:'Poppins', 'Segoe UI', Arial, sans-serif;
+    --surface:var(--panel); --accent:var(--green); --accent-soft:var(--green-soft); --thin:var(--rule);
+    --danger:var(--red); --warning:var(--amber); --success:var(--green); --serif:var(--mono);
+  }
+  body { background:#000; color:var(--ink); font-family:var(--mono); font-size:13.5px; letter-spacing:-.01em; }
+  aside { background:#000; border-right:1px solid rgba(118,240,0,.16); }
+  .brand h1 { font-family:var(--display); font-weight:800; letter-spacing:.10em; color:var(--green); }
+  .brand .tag, .nav-group { letter-spacing:.08em; color:var(--muted); opacity:.78; }
+  nav button { border-radius:10px; font-family:var(--mono); font-weight:550; }
+  nav button[aria-current="page"] { background:rgba(118,240,0,.10); color:var(--green); box-shadow:inset 2px 0 0 var(--green); }
+  header { background:rgba(0,0,0,.96); border-bottom:1px solid rgba(118,240,0,.14); font-family:var(--mono); }
+  main { padding-top:14px; }
+  h2 { color:var(--green); font-family:var(--display); font-weight:750; font-size:12px; letter-spacing:.12em; }
+  .panel, .tw, .attn { background:#000501; border:1px solid rgba(76,255,0,.30); border-radius:18px; }
+  .panel { padding:18px 20px; }
+  .panel-head { font-family:var(--display); letter-spacing:.07em; color:var(--muted); }
+  .grid { gap:14px; }
+  .card {
+    background:#000501; border:1px solid rgba(76,255,0,.58); border-radius:20px;
+    padding:18px 18px; transition:border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .card:hover { border-color:rgba(118,240,0,.95); background:#030a03; transform:translateY(-1px); }
+  .panel .card { background:#030a04; border-color:rgba(76,255,0,.24); }
+  .card b { font-family:var(--display); font-weight:700; letter-spacing:-.025em; background:linear-gradient(100deg,#4cff00 0%,#9cf000 55%,#d7dc00 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .card b.big { font-family:var(--display)!important; font-weight:750; letter-spacing:-.045em; }
+  .card small { font-family:var(--mono); font-size:12px; line-height:1.55; }
+  .form label, label { font-family:var(--display); font-weight:650; letter-spacing:.035em; color:var(--muted); }
+  input, select, textarea { background:#071009; border:1px solid rgba(118,240,0,.24); border-radius:9px; font-family:var(--mono); }
+  input:focus, select:focus, textarea:focus { border-color:var(--green); outline:0; box-shadow:0 0 0 2px rgba(118,240,0,.12); }
+  button.b { border-radius:10px; font-family:var(--display); font-weight:700; letter-spacing:.035em; background:#071009; border:1px solid rgba(118,240,0,.24); }
+  button.b:hover { background:var(--hover); color:var(--green); }
+  button.b.primary { background:var(--green); color:#061000; border-color:var(--green); }
+  button.b.primary:hover { background:#a0ff45; color:#061000; }
+  .chip { border-radius:99px; font-family:var(--display); letter-spacing:.015em; }
+  .step { border-radius:10px; font-family:var(--mono); }
+  .check-status { border-radius:7px; }
+  table { font-family:var(--mono); }
+  th { font-family:var(--display); letter-spacing:.07em; color:var(--green); background:#000501; }
+  .tw { overflow:hidden auto; }
+  #sld-stage { background:#000501; border:1px solid rgba(76,255,0,.30); border-radius:18px; }
+  canvas.scope, .scope { background:#020803!important; border:1px solid rgba(76,255,0,.18); border-radius:12px; }
+  .tl-row { border-radius:9px; font-family:var(--mono); }
+  .attn { font-family:var(--mono); }
+  .pal { border:1px solid rgba(76,255,0,.35); border-radius:16px; }
+  .pal input { border:0; border-radius:0; }
+  .toast { border:1px solid rgba(118,240,0,.22); border-radius:12px; font-family:var(--mono); }
+  dialog { border:1px solid rgba(118,240,0,.35); border-radius:18px; }
+  a { color:var(--green); }
+  .pill.inv, .t-ok, .telemetry-live { color:var(--green); }
+  @media (max-width:980px) {
+    aside { border-top:1px solid rgba(118,240,0,.20); border-right:0; }
+    nav button { border-radius:9px; }
+    header { border-bottom:1px solid rgba(118,240,0,.14); }
+  }
+  .auth-back { position:fixed; inset:0; background:rgba(0,4,1,.92); z-index:80; display:none; align-items:center; justify-content:center; padding:20px; }
+  .auth-back.on { display:flex; }
+  .auth-box { width:min(460px,96vw); background:#030a04; border:1px solid rgba(118,240,0,.55); border-radius:20px; padding:24px; display:grid; gap:12px; }
+  .auth-box h2 { margin:0; font-size:15px; }
+  .auth-demo-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .copilot-log { display:grid; gap:10px; max-height:380px; overflow:auto; margin-bottom:12px; padding-right:4px; }
+  .cop-msg { background:#071009; border:1px solid rgba(118,240,0,.22); border-radius:12px; padding:12px 14px; font:12.5px/1.6 var(--mono); }
+  .cop-msg.user { border-color:rgba(230,199,91,.35); background:#0c0f06; }
+  .cop-meta { font-size:10.5px; color:var(--muted); margin-bottom:4px; display:flex; justify-content:space-between; }
+  .advisory-banner { background:rgba(118,240,0,.07); border:1px solid rgba(118,240,0,.35); border-radius:12px; padding:10px 14px; margin-bottom:14px; font:12px var(--mono); color:var(--green); }
+
+</style>
+
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <h1>VAJRA-GRID</h1>
+    <span class="tag">11 kV substation twin</span>
+  </div>
+  <nav id="nav" aria-label="Views"></nav>
+  <div class="aside-footer">
+    <span class="demo" title="Seeded scenarios on a simulated plant. Not connected to real equipment.">DEMO DATA &middot; SIMULATED PLANT</span>
+    <div>CEA 2026 &middot; Ed25519 + SQLite ledger</div>
+    <button class="b" id="open-asset-studio-btn">PLUG IN IMAGES</button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header>
+    <div class="header-metrics" id="top-pills">Connecting to Vajra-Grid engine...</div>
+    <div class="header-metrics">
+      <span class="pill" id="auth-pill">NOT SIGNED IN</span>
+      <span class="muted" id="last-upd" title="Time of last state refresh">--:--:--</span>
+      <button class="b" id="live-toggle" aria-pressed="true">LIVE</button>
+      <button class="b" id="palette-btn" title="Commands and search (Ctrl+K)">CTRL K</button>
+      <button class="b" id="quick-reset-btn">RESET GRID</button>
+      <button class="b" id="logout-btn" hidden>SIGN OUT</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="msg" role="status"></div>
+
+    <!-- 1. UNIFIED LIVE SUBSTATION SLD & DYNAMIC DIGITAL TWIN -->
+    <section data-v="Live Substation SLD">
+      <div class="two-col">
+        <div>
+          <div class="panel">
+            <div class="panel-head">
+              <span>INTERACTIVE 11 kV SINGLE-LINE DIAGRAM (CLICK BREAKER OR NODE TO OPERATE / PLUG IN IMAGE)</span>
+              <span id="sld-flow-label">FLOW: ENERGIZED</span>
+            </div>
+            <div id="sld-stage">
+              <svg id="sld-svg" viewBox="0 0 760 460" role="img" aria-label="Interactive 11 kV Substation Single Line Diagram">
+                <defs>
+                  <pattern id="hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#000" stroke-width="1.5"/>
+                  </pattern>
+                  <clipPath id="clip-tx"><rect x="315" y="42" width="110" height="58" rx="2"/></clipPath>
+                  <clipPath id="clip-cb0"><rect x="65" y="190" width="90" height="54" rx="2"/></clipPath>
+                  <clipPath id="clip-cb1"><rect x="245" y="190" width="90" height="54" rx="2"/></clipPath>
+                  <clipPath id="clip-cb2"><rect x="425" y="190" width="90" height="54" rx="2"/></clipPath>
+                  <clipPath id="clip-cb3"><rect x="605" y="190" width="90" height="54" rx="2"/></clipPath>
+                  <clipPath id="clip-fd0"><rect x="40" y="315" width="140" height="72" rx="2"/></clipPath>
+                  <clipPath id="clip-fd1"><rect x="220" y="315" width="140" height="72" rx="2"/></clipPath>
+                  <clipPath id="clip-fd2"><rect x="400" y="315" width="140" height="72" rx="2"/></clipPath>
+                  <clipPath id="clip-fd3"><rect x="580" y="315" width="140" height="72" rx="2"/></clipPath>
+                </defs>
+
+                <!-- 33 kV Grid Source -->
+                <rect x="270" y="8" width="200" height="24" fill="#0e1b31" stroke="#4f6a93" stroke-width="1.5"/>
+                <text x="370" y="24" text-anchor="middle" font-family="Courier New" font-size="11" font-weight="bold" fill="#d8e4f5">33 kV GRID SOURCE &amp; HES</text>
+                <line id="line-in-top" x1="370" y1="32" x2="370" y2="42" stroke="#3ddc97" stroke-width="3.5" class="energized-flow"/>
+
+                <!-- Transformer Node (Pluggable Image Slot: TRANSFORMER) -->
+                <g class="sld-node" onclick="openSlotModal('TRANSFORMER', '33/11 kV Power Transformer T1')">
+                  <rect class="node-frame" x="315" y="42" width="110" height="58" fill="#0e1b31" stroke="#4f6a93" stroke-width="2"/>
+                  <image id="img-TRANSFORMER" href="" x="315" y="42" width="110" height="58" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-tx)" style="display:none;"/>
+                  <g id="sym-TRANSFORMER">
+                    <circle cx="370" cy="63" r="11" fill="#0e1b31" stroke="#a9bbd6" stroke-width="2"/>
+                    <circle cx="370" cy="78" r="11" fill="none" stroke="#a9bbd6" stroke-width="2"/>
+                  </g>
+                  <rect x="315" y="85" width="110" height="15" fill="#13233f" stroke="#4f6a93" stroke-width="1"/>
+                  <text x="370" y="96" text-anchor="middle" font-family="Courier New" font-size="9.5" font-weight="bold">T1 33/11kV [IMG]</text>
+                </g>
+
+                <!-- Main Incomer Line & 11 kV Busbar -->
+                <line id="line-in-bot" x1="370" y1="100" x2="370" y2="145" stroke="#3ddc97" stroke-width="3.5" class="energized-flow"/>
+                <rect x="255" y="112" width="230" height="20" fill="#0e1b31" stroke="#4f6a93" stroke-width="1.5"/>
+                <text id="bus-telemetry-txt" x="370" y="126" text-anchor="middle" font-family="Courier New" font-size="10.5" font-weight="bold">11 kV BUS: 6.10 MW | 50.00 Hz</text>
+
+                <!-- Main Busbar -->
+                <line id="main-bus" x1="60" y1="145" x2="700" y2="145" stroke="#3ddc97" stroke-width="7" class="busbar-live"/>
+                <text x="64" y="158" font-family="Inter, sans-serif" font-size="8.5" fill="#8ba3c4">BUS COUPLER / 11 kV DISTRIBUTION</text>
+                <text x="64" y="138" font-family="Courier New" font-size="10" font-weight="bold">11 kV BUSBAR (TOPOLOGY: <tspan id="sld-topo">N</tspan>)</text>
+
+                <!-- N-1 Ring Tie Indicator -->
+                <g class="sld-node" onclick="toggleTopologyQuick()">
+                  <rect id="n1-box" x="565" y="112" width="135" height="22" fill="#13233f" stroke="#4f6a93" stroke-width="1.5"/>
+                  <text id="n1-txt" x="632" y="127" text-anchor="middle" font-family="Courier New" font-size="10" font-weight="bold">N-1 TIE: STANDBY</text>
+                </g>
+
+                <!-- Four Dynamic Feeder Bays Generated/Bound to Live Engine -->
+                <g id="sld-bays"></g>
+              </svg>
+            </div>
+            <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; font:11.5px var(--mono);">
+              <span>Operate a breaker to issue a gated command. Select equipment to bind a field photograph.</span>
+              <button class="b" onclick="go('Asset Plug-Ins')">MANAGE ALL ASSET IMAGES</button>
+              <div class="sld-legend" aria-label="Single line diagram legend">
+                <span><i class="legend-line live"></i> Energized</span>
+                <span><i class="legend-line idle"></i> Isolated / open</span>
+                <span><i class="legend-dot alarm"></i> Alarm / trip</span>
+                <span><i class="legend-lock"></i> LOTO / earth applied</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instant Attack & Scenario Launcher -->
+          <div class="panel">
+            <div class="panel-head">
+              <span>ONE-CLICK CYBER-PHYSICAL SCENARIO INJECTOR</span>
+              <span id="last-verdict-badge" class="pill inv">READY</span>
+            </div>
+            <div class="grid" id="quick-scenarios" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:0;"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE OSCILLOSCOPE WAVEFORMS + 5-STAGE VERDICT -->
+        <div>
+          <div class="panel">
+            <div class="panel-head">
+              <span>REAL-TIME CLUSTER LOAD &amp; THERMAL CAP</span>
+              <span id="scope-mw-txt">6.10 / 6.50 MW</span>
+            </div>
+            <canvas id="scope-mw" class="scope" width="460" height="165"></canvas>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span>FAR-END VOLTAGE (PU) &amp; CONSEQUENCE BUDGET</span>
+              <span id="scope-v-txt">0.968 pu | Budget 0%</span>
+            </div>
+            <canvas id="scope-v" class="scope" width="460" height="165"></canvas>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span>LATEST 5-STAGE PRE-ACTUATION GATE TRACE</span>
+              <button class="b" onclick="go('Command Pipeline')">FULL TRACE</button>
+            </div>
+            <div id="sld-gate-summary" style="font:12px var(--mono);">Submit any command or click a breaker on the SLD to inspect the 5-stage cryptographic &amp; physical verification trace.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ASSET IMAGE PLUG-IN STUDIO -->
+    <section data-v="Asset Plug-Ins">
+      <h2>Hardware &amp; Grid Asset Image Plug-In Studio</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>BIND YOUR CUSTOM IMAGES (FEEDERS, CIRCUIT BREAKERS, TRANSFORMER, GRID) TO LIVE TELEMETRY</span>
+          <button class="b" id="clear-all-assets-btn">RESET ALL TO SCHEMATIC</button>
+        </div>
+        <p style="margin-bottom:10px;">Upload PNG, JPG, WebP, or SVG images for your substation transformer, circuit breakers, or outgoing feeders. Every bound image automatically displays live breaker open/closed status badges, LOTO earth locks, power flow telemetry, and fault trip animations on both the Single-Line Diagram and Feeder Ops cards.</p>
+        <div class="grid" id="asset-slots-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. COMMAND PIPELINE -->
+    <section data-v="Command Pipeline">
+      <h2>Submit Gated Control Command</h2>
+      <div class="panel">
+        <div class="form">
+          <label>Principal<select id="c-principal"></select></label>
+          <label>Operation<select id="c-op"></select></label>
+          <label>Target<select id="c-feeder"></select></label>
+          <label>LV fraction %<input id="c-fraction" type="number" min="1" max="100" value="25"></label>
+          <label>Change ticket<input id="c-ticket" placeholder="CHG-2026-104"></label>
+          <button class="b primary" id="send">RUN 5-STAGE PIPELINE</button>
+          <label class="chk"><input type="checkbox" id="pause">Step-by-step pause</label>
+          <button class="b" id="next" hidden>NEXT STAGE</button>
+        </div>
+        <details>
+          <summary>Adversarial Token &amp; Replay Tampering Controls</summary>
+          <div class="form" style="margin-top:8px;">
+            <label>Key epoch<input id="c-epoch" type="number"></label>
+            <label>DPoP key<input id="c-dpop" placeholder="bound key"></label>
+            <label>Nonce<input id="c-nonce" placeholder="fresh"></label>
+            <label>Access token<input id="c-access_token" placeholder="own"></label>
+            <label class="chk"><input type="checkbox" id="c-offhours">Off hours</label>
+            <label class="chk"><input type="checkbox" id="c-unusual_origin">Unusual origin</label>
+            <label class="chk"><input type="checkbox" id="c-tamper">Tamper payload</label>
+            <label class="chk"><input type="checkbox" id="c-expire">Expired token</label>
+            <label class="chk"><input type="checkbox" id="c-corrupt">Corrupt Ed25519 sig</label>
+            <button class="b" id="direct">BYPASS GATE (CALL HES DIRECTLY)</button>
+          </div>
+        </details>
+      </div>
+      <h2 id="run-title">Pipeline Verification Trace</h2>
+      <div class="stepper" id="stepper"></div>
+      <div id="stages"></div>
+    </section>
+
+    <!-- 4. SECURITY OVERVIEW -->
+    <section data-v="Timeline">
+      <h2>Security Timeline</h2>
+      <div class="panel">
+        <div class="form">
+          <label style="flex:1;">Search events<input id="tl-q" placeholder="principal, feeder, result, hash..." autocomplete="off"></label>
+          <a href="/api/export/ledger.csv">Export full ledger CSV</a>
+        </div>
+        <div class="chips" id="tl-chips"></div>
+        <div class="muted" id="tl-note" style="margin-top:10px;font-size:11.5px;"></div>
+      </div>
+      <div class="panel" id="tl-list"></div>
+    </section>
+
+    <section data-v="Overview">
+      <h2>Needs Attention</h2>
+      <div id="attn"></div>
+      <h2>Substation Security Posture</h2>
+      <div class="grid" id="kpis"></div>
+      <h2>Active Defense-in-Depth Layers</h2>
+      <div class="grid" id="layers"></div>
+      <h2>Latest Security Incidents</h2>
+      <div class="tw" id="recent"></div>
+    </section>
+
+    <!-- AI & COPILOT -->
+    <section data-v="AI &amp; Copilot">
+      <div class="advisory-banner">ADVISORY INTELLIGENCE LAYER — ML anomaly detection, threat correlation, and Grid Copilot assist operators and never override the deterministic 6-stage security pipeline.</div>
+      <h2>Threat Correlation &amp; Consequence Risk</h2>
+      <div class="grid" id="ai-risk-kpis"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <span>UNIFIED ATTACK-CHAIN CORRELATION (OBSERVED EVIDENCE vs INFERRED HYPOTHESES)</span>
+          <span id="ai-posture-pill" class="pill inv">NOMINAL</span>
+        </div>
+        <div id="ai-chains" class="grid"></div>
+        <div id="ai-patterns" style="margin-top:10px;"></div>
+      </div>
+      <h2>Control-Plane Attack Detection</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>REPEATED COMMANDS · SCOPE VIOLATIONS · ABNORMAL SEQUENCES · TOKEN REUSE</span>
+          <span id="ai-cp-lbl" class="muted">Inspecting...</span>
+        </div>
+        <div class="grid" id="ai-cp-findings"></div>
+      </div>
+      <h2>Security Posture Monitor (7 OT/ICS Domains)</h2>
+      <div class="grid" id="ai-posture-grid"></div>
+      <h2>Model Integrity &amp; Cryptographic Baseline Verification</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>CANONICAL MODEL DIGEST · ED25519 SIGNATURE · FAIL-SAFE FALLBACK</span>
+          <span id="ai-model-pill" class="pill inv">CHECKING...</span>
+        </div>
+        <div id="ai-model-info" class="grid"></div>
+        <div class="form" style="margin-top:10px;">
+          <button class="b primary" id="btn-model-verify">VERIFY MODEL SIGNATURE</button>
+          <button class="b" id="btn-model-tamper">SIMULATE MODEL TAMPER</button>
+          <button class="b" id="btn-model-restore">RESTORE SIGNED MODEL</button>
+        </div>
+      </div>
+      <h2>ML Telemetry Anomaly &amp; FDI Detection (With LOFO Explainability)</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>ISOLATION FOREST + CUSUM / EWMA DRIFT DETECTOR</span>
+          <span id="ai-backend-lbl" class="muted">Loading...</span>
+        </div>
+        <div class="grid" id="ai-feeders"></div>
+        <div class="tw" id="ai-lofo-table" style="margin-top:10px;"></div>
+      </div>
+      <h2>Threat Forensics &amp; Chronological Timeline</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>CHRONOLOGICAL IDENTITY · TELEMETRY · COMMAND · HES · DIGITAL-TWIN STATE</span>
+          <span id="ai-forensics-chain" class="pill inv">CHAIN VERIFYING...</span>
+        </div>
+        <div class="tw" id="ai-forensics-table"></div>
+      </div>
+      <h2>Natural-Language Grid Copilot</h2>
+      <div class="panel">
+        <div class="copilot-log" id="copilot-log"></div>
+        <div class="form">
+          <label style="flex:1;">Ask the Grid Copilot<input id="copilot-q" placeholder="e.g. Why was the last command blocked? Check for FDI anomalies or thermal margin..."></label>
+          <button class="b primary" id="copilot-send">ASK COPILOT</button>
+        </div>
+        <div class="chips" id="copilot-prompts"></div>
+      </div>
+    </section>
+
+    <!-- 5. INCIDENTS & APPROVALS -->
+    <section data-v="Incidents">
+      <h2>Second-Person Dual-Authorization Queue</h2>
+      <div class="panel form">
+        <label>Approver ID<input id="approver" value="grid-lead"></label>
+      </div>
+      <div class="grid" id="approvals"></div>
+      <h2>Human-Approved Containment Playbooks (Advisory Until Approved)</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>RBAC APPROVER / ADMIN AUTHORIZATION REQUIRED · AUDIT LOGGED</span>
+          <span class="muted">AI cannot execute breaker operations autonomously</span>
+        </div>
+        <div class="tw" id="playbooks-table"></div>
+      </div>
+      <h2>Incident &amp; Forensic Evidence Queue</h2>
+      <div class="panel form">
+        <label style="flex:1;">Analyst note (attached to next action)<input id="note"></label>
+      </div>
+      <div class="tw" id="incidents"></div>
+      <div class="panel" id="ai-inc-box" hidden>
+        <div class="panel-head">
+          <span id="ai-inc-title">AI INCIDENT EXPLANATION (ADVISORY)</span>
+          <button class="b" onclick="$('#ai-inc-box').hidden=true">CLOSE</button>
+        </div>
+        <div id="ai-inc-body"></div>
+        <div class="tw" id="ai-inc-lofo" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 6. IDENTITY & SBOM -->
+    <section data-v="Identity">
+      <h2>Principal &amp; Firmware SBOM Controls</h2>
+      <div class="panel form">
+        <label>Principal<select id="pr"></select></label>
+        <button class="b" data-pr="tamper_fw">TAMPER FIRMWARE</button>
+        <button class="b" data-pr="reattest">RE-ATTEST</button>
+        <button class="b" data-pr="rotate">ROTATE KEY</button>
+        <button class="b" data-pr="revoke">REVOKE</button>
+      </div>
+      <h2>Principal Scope, Key Epoch &amp; CVSS Posture</h2>
+      <div class="tw" id="prins"></div>
+      <h2>Zones &amp; Criticality Weights</h2>
+      <div class="tw" id="zones"></div>
+    </section>
+
+    <!-- 7. TELEMETRY INTEGRITY -->
+    <section data-v="Telemetry">
+      <h2>Telemetry &amp; Breaker Fault Injection</h2>
+      <div class="panel form">
+        <label>Feeder<select id="x-f"></select></label>
+        <button class="b" data-fault="spoof">PHANTOM LOAD</button>
+        <button class="b" data-fault="replay">STALE REPLAY</button>
+        <button class="b" data-fault="ramp">SLOW RAMP</button>
+        <button class="b" data-fault="skew">CLOCK SKEW</button>
+        <button class="b" data-fault="seq">SEQUENCE JUMP</button>
+        <button class="b" data-fault="stuck">STICK BREAKER</button>
+        <button class="b" data-fault="clear">CLEAR FAULTS</button>
+        <a href="/api/export/telemetry.csv">Export Telemetry CSV</a>
+      </div>
+      <h2>Physical (Solid) vs. Reported (Dashed) Load Streams</h2>
+      <div class="grid" id="meters"></div>
+    </section>
+
+    <!-- 8. FIELD SAFETY (LOTO) -->
+    <section data-v="Field Safety">
+      <h2>Field Crew Lockout/Tagout (LOTO) &amp; Earthing</h2>
+      <div class="panel form">
+        <label>Bay<select id="l-f"></select></label>
+        <label>Crew ID<input id="l-crew" value="ALPHA"></label>
+        <label class="chk"><input type="checkbox" id="l-hsm" checked>HSM hardware signature verified</label>
+        <button class="b" data-loto="lock">LOCK OUT</button>
+        <button class="b" data-loto="earth_on">APPLY EARTH</button>
+        <button class="b" data-loto="earth_off">REMOVE EARTH</button>
+        <button class="b" data-loto="release">RELEASE LOCK</button>
+      </div>
+      <h2>Substation Bays</h2>
+      <div class="grid" id="bays"></div>
+    </section>
+
+    <!-- 9. CONSEQUENCE & THERMAL ENVELOPE -->
+    <section data-v="Consequence">
+      <h2>Grid Topology &amp; Rolling 10-Min Budget Limits</h2>
+      <div class="panel form">
+        <label>Topology<select id="e-topology"><option>N</option><option>N-1</option></select></label>
+        <label>Budget % per 10 min<input type="number" id="e-budget_pct" min="1" max="100"></label>
+        <label>Cold-load surge cap %<input type="number" id="e-surge_cap_pct" min="1" max="100"></label>
+        <label class="chk"><input type="checkbox" id="e-fault">Active grid fault</label>
+        <label class="chk"><input type="checkbox" id="e-lockout">Recloser lockout</label>
+      </div>
+      <h2>Physical Stability Envelope</h2>
+      <div class="grid" id="envelope"></div>
+    </section>
+
+    <!-- 10. TOKEN & HEAD-END SQLITE -->
+    <section data-v="Token &amp; HES">
+      <h2>Head-End System (HES) Verifier &amp; SQLite Registry</h2>
+      <div class="panel form">
+        <label>SQLite Table
+          <select id="tbl">
+            <option>hes_execution_log</option>
+            <option>verdict_tokens</option>
+            <option>nonce_registry</option>
+            <option>issued_tokens</option>
+          </select>
+        </label>
+        <a href="/api/export/hes.csv">Export Head-End CSV</a>
+      </div>
+      <div class="tw" id="sql"></div>
+    </section>
+
+    <!-- 11. FEEDER OPS -->
+    <section data-v="Feeder Ops">
+      <h2>Live Breakers, Lines &amp; Plugged-In Site Visuals</h2>
+      <div class="grid" id="feeders"></div>
+    </section>
+
+    <!-- 12. ATTACK LAB & BENCHMARK -->
+    <section data-v="Attack Lab">
+      <h2>Architecture Benchmark Matrix (B0 vs. B1 vs. Vajra-Grid B2)</h2>
+      <div class="panel form">
+        <button class="b primary" id="bench">RUN FULL BENCHMARK</button>
+        <button class="b" id="bench-csv" hidden>EXPORT BENCHMARK CSV</button>
+        <span>Evaluates all scenarios in an isolated sandbox without altering live state.</span>
+      </div>
+      <div class="grid" id="totals"></div>
+      <div class="tw" id="matrix"></div>
+      <h2>Interactive Adversarial &amp; Operational Scenarios</h2>
+      <div id="scenario-out"></div>
+      <div class="grid" id="scenarios"></div>
+    </section>
+
+    <!-- 12B. DETECTION LAB & EVASION ANALYSIS -->
+    <section data-v="Detection Lab">
+      <div class="advisory-banner">SYNTHETIC DIGITAL-TWIN BENCHMARK — Evaluates 5 detectors across 6 attack categories on held-out splits with strict train/val/test separation. Not field-validated utility performance.</div>
+      <h2>Detection Lab Controls</h2>
+      <div class="panel form">
+        <button class="b primary" id="btn-run-dlab">RUN DETECTION LAB &amp; EVASION SWEEP</button>
+        <button class="b" id="btn-run-corr-eval">EVALUATE THREAT CORRELATOR (26 SCENARIOS)</button>
+        <span id="dlab-status" class="muted">Click to run reproducible held-out benchmarks.</span>
+      </div>
+      <h2>5-Detector Comparison (Overall Held-Out Test Split)</h2>
+      <div class="tw" id="dlab-detectors"></div>
+      <h2>Per-Attack Performance (Full Hybrid vs Isolation Forest)</h2>
+      <div class="tw" id="dlab-per-attack"></div>
+      <h2>Isolation Forest Baseline Validation &amp; Feature Ablation</h2>
+      <div class="tw" id="dlab-baselines"></div>
+      <div class="tw" id="dlab-ablation"></div>
+      <h2>Evasion Analysis — Phantom-Load Bias Sweep (1% FPR Operating Point)</h2>
+      <div class="panel">
+        <div class="panel-head">
+          <span>DETECTION PROBABILITY vs PHANTOM-LOAD BIAS (MW)</span>
+          <span id="evasion-criterion" class="muted">Minimum reliable bias: P(detect) &ge; 0.90</span>
+        </div>
+        <div id="evasion-plot" style="width:100%;"></div>
+        <div class="tw" id="evasion-min-table" style="margin-top:10px;"></div>
+      </div>
+      <h2>Threat Correlator Validation (26 Labelled Scenarios, Labels Hidden)</h2>
+      <div class="grid" id="corr-kpis"></div>
+      <div class="tw" id="corr-categories"></div>
+      <div class="tw" id="corr-confusion"></div>
+    </section>
+
+    <!-- 12C. SECURITY ASSURANCE (INVARIANTS & MUTATION TESTING) -->
+    <section data-v="Security Assurance">
+      <div class="advisory-banner">INDEPENDENT SECURITY ASSURANCE — 7 safety invariants tested over 2,800 seeded adversarial sequences + control mutation coverage.</div>
+      <h2>Invariant Fuzzing &amp; Control Mutation Testing</h2>
+      <div class="panel form">
+        <button class="b primary" id="btn-run-assurance">RUN 2,800-SEQUENCE ASSURANCE &amp; MUTATION SUITE</button>
+        <span id="assurance-status" class="muted">Verifies Identity, Supply-Chain, Token, Telemetry, LOTO, Consequence, and HES boundaries.</span>
+      </div>
+      <div class="grid" id="assurance-kpis"></div>
+      <h2>Independent Invariant Results</h2>
+      <div class="tw" id="assurance-invariants"></div>
+      <h2>Control Mutation Coverage (Disabled-Control Detection)</h2>
+      <div class="tw" id="assurance-mutations"></div>
+      <h2>Supply-Chain Enforcement Root Cause &amp; Boundary Tests</h2>
+      <div class="panel" id="assurance-sc-box"></div>
+    </section>
+
+    <!-- 13. EXTERNAL INTEGRATION ADAPTERS -->
+    <section data-v="Adapters">
+      <div class="advisory-banner">MODULAR EXTERNAL ADAPTERS — Clearly labeled local OT protocol simulations (IEC 61850 MMS, IEEE 1815 DNP3), HSM provider, and SIEM CEF/webhook exporter.</div>
+      <h2>Connected Substation &amp; Security Adapters</h2>
+      <div class="grid" id="adapters-grid"></div>
+      <h2>Adapter Telemetry &amp; Dispatch Log (SQLite)</h2>
+      <div class="tw" id="adapters-events"></div>
+    </section>
+
+    <!-- 14. AUDIT LEDGER & SETTINGS -->
+    <section data-v="Audit &amp; Settings">
+      <h2>Defense Layer Toggles (Ablation Testing)</h2>
+      <div class="panel form" id="controls"></div>
+      <h2>Persistent SQLite Storage &amp; RBAC Accounts</h2>
+      <div class="grid" id="db-summary-grid"></div>
+      <div class="tw" id="users-table"></div>
+      <h2 id="chain">Cryptographic Hash-Chained Ledger</h2>
+      <div class="panel form">
+        <a href="/api/export/ledger.csv">Export Ledger CSV</a>
+        <button class="b" id="tamper">SIMULATE LEDGER TAMPER</button>
+        <button class="b primary" id="reset">RESET APPLICATION</button>
+      </div>
+      <div class="tw" id="ledger"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Quick Modal for Plugging In Custom Asset Image -->
+<dialog id="asset-modal">
+  <h2 id="modal-title" style="margin-top:0;">Plug In Asset Image</h2>
+  <p id="modal-desc" style="margin-bottom:10px; font-size:13px;">Select a PNG, JPG, WebP, or SVG file from your computer to bind directly to this grid component.</p>
+  <div class="form" style="flex-direction:column; align-items:stretch;">
+    <input type="file" id="modal-file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+    <div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">
+      <button class="b" id="modal-clear">RESET TO SCHEMATIC</button>
+      <button class="b" id="modal-close">CANCEL</button>
+      <button class="b primary" id="modal-upload">UPLOAD &amp; BIND</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="pal-back" id="pal" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="pal">
+    <input id="pal-q" placeholder="Type a view, scenario or action" autocomplete="off" aria-label="Command search">
+    <ul id="pal-list"></ul>
+    <div class="hint">Up / Down to move &middot; Enter to run &middot; Esc to close &middot; keys 1-9 jump to a view</div>
+  </div>
+</div>
+<div class="auth-back" id="auth-overlay" role="dialog" aria-modal="true" aria-label="Operator Sign In">
+  <form class="auth-box" id="auth-form">
+    <h2>VAJRA-GRID // OPERATOR AUTHENTICATION</h2>
+    <small class="muted">Sign in to access the 11 kV Substation Twin, 5-Stage Pipeline, AI Copilot, and SQLite Forensics.</small>
+    <label>Username<input id="auth-user" autocomplete="username" value="admin" required></label>
+    <label>Password<input id="auth-pass" type="password" autocomplete="current-password" value="vajra-admin-2026" required></label>
+    <div id="auth-err" class="t-bad" hidden></div>
+    <button class="b primary" type="submit">SIGN IN TO CONSOLE</button>
+    <small class="muted">Demo lab accounts (click to fill):</small>
+    <div class="auth-demo-row" id="auth-demos"></div>
+  </form>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const short = f => f.replace("FEEDER-N04-", "");
+
+let META, S, USER = null, initialized = false, pollTimer = null;
+let view = "Overview", run = null, shown = 0, limit = 99, timer = null, bench = null;
+let mwHistory = [], vHistory = [], activeModalSlot = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json();
+  if (r.status === 401 && path !== "/api/auth/login") {
+    USER = null;
+    showAuthOverlay();
+  }
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function say(t, bad) {
+  const m = $("#msg");
+  m.textContent = t;
+  m.className = bad ? "active-bad" : "active-ok";
+}
+
+async function act(name, body) {
+  try {
+    const j = await api("/api/" + name, body || {});
+    say(j.message || ("Pipeline verdict: " + j.final), j.ok === false || (j.final && j.final.startsWith("DENIED") || j.final && j.final.startsWith("BLOCK")));
+    await refresh();
+    return j;
+  } catch (e) {
+    say("Error: " + e.message, true);
+  }
+}
+
+function card(cls, title, ...lines) {
+  const c = el("div", "card " + cls);
+  c.append(el("b", null, title));
+  lines.forEach(l => c.append(el("small", null, l)));
+  return c;
+}
+
+function button(text, fn, cls = "b") {
+  const b = el("button", cls, text);
+  b.onclick = fn;
+  return b;
+}
+
+function table(host, head, rows, empty) {
+  const t = el("table"), h = el("tr");
+  head.forEach(x => h.append(el("th", null, x)));
+  t.append(h);
+  rows.forEach(r => {
+    const tr = el("tr");
+    r.forEach(c => {
+      const td = el("td");
+      if (c instanceof Node) td.append(c);
+      else {
+        const v = Array.isArray(c) ? c : [c];
+        td.textContent = String(v[0] ?? "");
+        if (v[1]) td.className = v[1];
+      }
+      tr.append(td);
+    });
+    t.append(tr);
+  });
+  if (!rows.length) {
+    const tr = el("tr"), td = el("td", null, empty || "No entries yet.");
+    td.colSpan = head.length;
+    tr.append(td);
+    t.append(tr);
+  }
+  $(host).replaceChildren(t);
+}
+
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  return e;
+}
+
+function getAssetUrl(slot, fallback) {
+  const m = (S && S.assets_manifest) || {};
+  if (m[slot] && m[slot].url) {
+    const version = encodeURIComponent(String(m[slot].updated_at || m[slot].version || Date.now()));
+    return m[slot].url + (m[slot].url.includes("?") ? "&" : "?") + "v=" + version;
+  }
+  return fallback || "";
+}
+
+function openSlotModal(slot, label) {
+  activeModalSlot = slot;
+  $("#modal-title").textContent = "Plug In Image: " + label;
+  $("#modal-desc").textContent = `Slot ID [${slot}]. Upload your custom PNG, JPG, WebP, or SVG graphic to render it dynamically inside the Single-Line Diagram and Feeder Ops views.`;
+  $("#modal-file").value = "";
+  $("#asset-modal").showModal();
+}
+
+async function uploadFileToSlot(slot, file) {
+  if (!file) { say("Choose an image file first.", true); return false; }
+  const allowed = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+  if (!allowed.includes(file.type)) { say("Unsupported image. Use PNG, JPG, WebP or SVG.", true); return false; }
+  if (file.size > 5 * 1024 * 1024) { say("Image is too large. Maximum supported size is 5 MB.", true); return false; }
+  try {
+    say(`Reading ${file.name}…`, false);
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Could not read the selected image."));
+      reader.onabort = () => reject(new Error("Image reading was cancelled."));
+      reader.readAsDataURL(file);
+    });
+    say(`Uploading ${file.name}…`, false);
+    const result = await api("/api/upload_asset", { slot, filename: file.name, data_url: dataUrl });
+    if (!result.ok || !result.url) throw new Error(result.error || "The server did not confirm the image binding.");
+    // Wait for the server manifest to contain the saved slot before repainting.
+    await refresh();
+    const bound = S && S.assets_manifest && S.assets_manifest[slot];
+    if (!bound || !bound.url) throw new Error("Upload succeeded, but the refreshed asset manifest did not contain this slot.");
+    // Verify the browser can actually retrieve the newly stored image.
+    await new Promise((resolve, reject) => {
+      const probe = new Image();
+      probe.onload = () => resolve();
+      probe.onerror = () => reject(new Error("Image was saved but could not be loaded by the dashboard. Check the asset server path."));
+      probe.src = result.url + "?verify=" + Date.now();
+    });
+    render();
+    say(`✓ ${file.name} is now bound to ${slot}.`, false);
+    return true;
+  } catch (e) {
+    say("Image binding failed: " + e.message, true);
+    return false;
+  }
+}
+
+/* Interactive Single-Line Diagram Builder & Dynamic State Renderer */
+function renderSLD() {
+  if (!S) return;
+  const p = S.plant;
+  const manifest = S.assets_manifest || {};
+  const colorMode = true;
+
+  $("#bus-telemetry-txt").textContent = `11 kV BUS: ${p.mw.toFixed(2)} MW | ${p.hz.toFixed(2)} Hz`;
+  $("#sld-topo").textContent = S.env.topology;
+  $("#n1-txt").textContent = S.env.topology === "N-1" ? "N-1 TIE: ACTIVE" : "N-1 TIE: STANDBY";
+  $("#n1-box").setAttribute("fill", S.env.topology === "N-1" ? "#0f3b2d" : "#13233f");
+  $("#n1-box").setAttribute("stroke", S.env.topology === "N-1" ? "#3ddc97" : "#4f6a93");
+  $("#n1-txt").setAttribute("fill", S.env.topology === "N-1" ? "#9ff0cc" : "#a9bbd6");
+
+  const anyClosed = S.feeders.some(f => f.closed);
+  $("#sld-flow-label").textContent = anyClosed ? `FLOW: ACTIVE (${p.mw.toFixed(2)} MW)` : "FLOW: ALL FEEDERS OPEN";
+  ["line-in-top", "line-in-bot"].forEach(id => {
+    const l = $("#" + id);
+    if (anyClosed) l.classList.add("energized-flow");
+    else l.classList.remove("energized-flow");
+  });
+
+  // Transformer custom image binding
+  const txUrl = getAssetUrl("TRANSFORMER", "");
+  const txImg = $("#img-TRANSFORMER");
+  const txSym = $("#sym-TRANSFORMER");
+  if (txUrl) {
+    txImg.setAttribute("href", txUrl);
+    txImg.style.display = "block";
+    txImg.style.filter = "var(--asset-filter)";
+    txSym.style.display = "none";
+  } else {
+    txImg.style.display = "none";
+    txSym.style.display = "block";
+  }
+
+  const baysHost = $("#sld-bays");
+  baysHost.replaceChildren();
+
+  S.feeders.forEach((f, idx) => {
+    const cx = 110 + idx * 180;
+    const g = svg("g", { id: "sld-bay-" + idx });
+
+    // Top riser from 11 kV Busbar to Circuit Breaker
+    g.append(svg("line", {
+      x1: cx, y1: 145, x2: cx, y2: 190,
+      stroke: "#000", "stroke-width": 3,
+      class: f.closed ? "energized-flow" : ""
+    }));
+
+    // Circuit Breaker Node (Supports custom CB image + interactive click to command Open/Close)
+    const cbSlot = "CB_" + f.feeder;
+    const cbUrl = getAssetUrl(cbSlot, "");
+    const cbGroup = svg("g", { class: "sld-node" });
+    cbGroup.onclick = () => {
+      const nextOp = f.closed ? "OpenFeeder" : "CloseFeeder";
+      act("command", { principal: "scada-dispatch", op: nextOp, feeder: f.feeder, fraction: 100 });
+    };
+
+    cbGroup.append(svg("rect", {
+      class: "node-frame",
+      x: cx - 45, y: 190, width: 90, height: 54,
+      fill: f.closed ? "#ffffff" : "#f2f2f2",
+      stroke: "#000", "stroke-width": 2
+    }));
+
+    if (cbUrl) {
+      const img = svg("image", {
+        href: cbUrl, x: cx - 45, y: 190, width: 90, height: 54,
+        preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#clip-cb${idx})`
+      });
+      img.style.filter = "var(--asset-filter)";
+      cbGroup.append(img);
+    } else {
+      // Dynamic mechanical breaker contact animation
+      // IEC-inspired breaker contact: fixed terminals and a visible open/closed blade.
+      cbGroup.append(svg("circle", { class:"breaker-terminal", cx: cx - 18, cy: 214, r: 4 }));
+      cbGroup.append(svg("circle", { class:"breaker-terminal", cx: cx + 18, cy: 214, r: 4 }));
+      cbGroup.append(svg("line", {
+        class:"breaker-contact",
+        x1: cx - 18, y1: 214,
+        x2: f.closed ? cx + 18 : cx + 9,
+        y2: f.closed ? 214 : 198
+      }));
+      const cbTag = svg("text", { class:"equipment-tag", x:cx, y:202, "text-anchor":"middle" });
+      cbTag.textContent = "52";
+      cbGroup.append(cbTag);
+    }
+
+    // Status Banner inside CB box
+    cbGroup.append(svg("rect", {
+      x: cx - 45, y: 228, width: 90, height: 16,
+      fill: f.closed ? "#0f3b2d" : "#13233f",
+      stroke: f.closed ? "#3ddc97" : "#4f6a93", "stroke-width": 1
+    }));
+    const cbTxt = svg("text", {
+      x: cx, y: 239, "text-anchor": "middle",
+      "font-family": "Inter, sans-serif", "font-size": 9.5, "font-weight": "700",
+      fill: f.closed ? "#9ff0cc" : "#a9bbd6"
+    });
+    cbTxt.textContent = `${f.bay.replace("BAY-11KV-", "CB-")} ${f.closed ? "CLS" : "OPN"}`;
+    cbGroup.append(cbTxt);
+    g.append(cbGroup);
+
+    // Quick [IMG] trigger badge on CB corner
+    const cbImgBtn = svg("g", { class: "sld-node" });
+    cbImgBtn.onclick = (ev) => { ev.stopPropagation(); openSlotModal(cbSlot, `${f.bay} Circuit Breaker`); };
+    cbImgBtn.append(svg("rect", { x: cx + 21, y: 190, width: 24, height: 13, fill: "#000" }));
+    const cbImgLbl = svg("text", { x: cx + 33, y: 199, "text-anchor": "middle", "font-family": "Courier New", "font-size": 8, "font-weight": "bold", fill: "#fff" });
+    cbImgLbl.textContent = "IMG";
+    cbImgBtn.append(cbImgLbl);
+    g.append(cbImgBtn);
+
+    // Line from CB to Feeder Load Card
+    g.append(svg("line", {
+      x1: cx, y1: 244, x2: cx, y2: 315,
+      stroke: "#000", "stroke-width": f.closed ? 3 : 1.5,
+      "stroke-dasharray": "none",
+      class: f.closed ? "energized-flow" : ""
+    }));
+
+    // Current-transformer witness rings on the feeder side of the breaker.
+    g.append(svg("circle", { class:"ct-ring", cx:cx, cy:253, r:6 }));
+    g.append(svg("circle", { class:"ct-ring", cx:cx, cy:253, r:3.2 }));
+    const ctTag = svg("text", { class:"equipment-tag", x:cx+10, y:256 });
+    ctTag.textContent = "CT";
+    g.append(ctTag);
+
+    // LOTO / Earth Lock Overlay Badge if locked or earthed.
+    if (f.locks.length || f.earthed) {
+      g.append(svg("rect", { x: cx - 54, y: 266, width: 108, height: 18, rx:4, fill: "#2e2915", stroke:"#e6b85c" }));
+      const lTxt = svg("text", { x: cx, y: 278, "text-anchor": "middle", "font-family": "Inter, sans-serif", "font-size": 8.5, "font-weight": "700", fill: "#f2d08a" });
+      lTxt.textContent = f.earthed ? "EARTHED + LOTO" : "LOTO LOCKED";
+      g.append(lTxt);
+    }
+
+    // Feeder Load / Site Node (Supports custom Feeder/Substation image)
+    const fdSlot = "FEEDER_" + f.feeder;
+    const fdFallback = f.asset_present ? "/" + f.asset : "";
+    const fdUrl = getAssetUrl(fdSlot, fdFallback);
+
+    const fdGroup = svg("g", { class: "sld-node" });
+    fdGroup.onclick = () => openSlotModal(fdSlot, `${short(f.feeder)} (${f.line})`);
+
+    fdGroup.append(svg("rect", {
+      class: "node-frame",
+      x: cx - 70, y: 315, width: 140, height: 134,
+      fill: "#ffffff", stroke: "#000", "stroke-width": 2
+    }));
+
+    if (fdUrl) {
+      const fImg = svg("image", {
+        href: fdUrl, x: cx - 70, y: 315, width: 140, height: 72,
+        preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#clip-fd${idx})`
+      });
+      fImg.style.filter = "var(--asset-filter)";
+      fdGroup.append(fImg);
+    } else {
+      fdGroup.append(svg("rect", { x: cx - 70, y: 315, width: 140, height: 72, fill: "url(#hatch)", stroke: "#000", "stroke-width": 1 }));
+      const ph = svg("rect", { x: cx - 48, y: 339, width: 96, height: 22, fill: "#fff", stroke: "#000", "stroke-width": 1 });
+      const phT = svg("text", { x: cx, y: 353, "text-anchor": "middle", "font-family": "Courier New", "font-size": 9, "font-weight": "bold" });
+      phT.textContent = "+ PLUG IN IMG";
+      fdGroup.append(ph, phT);
+    }
+
+    // Live Feeder Telemetry Readout Box
+    const t1 = svg("text", { x: cx, y: 400, "text-anchor": "middle", "font-family": "Courier New", "font-size": 10.5, "font-weight": "bold" });
+    t1.textContent = short(f.feeder);
+    const t2 = svg("text", { x: cx, y: 414, "text-anchor": "middle", "font-family": "Times New Roman", "font-size": 10.5 });
+    t2.textContent = `${f.zone.replace("ZONE-", "")} (${f.weight.toFixed(2)}x)`;
+    const t3 = svg("text", { x: cx, y: 429, "text-anchor": "middle", "font-family": "Courier New", "font-size": 11, "font-weight": "bold" });
+    t3.textContent = `${f.physical_mw.toFixed(2)} MW | ${f.amps} A`;
+    const t4 = svg("text", { x: cx, y: 443, "text-anchor": "middle", "font-family": "Courier New", "font-size": 9.5, "font-weight": "bold" });
+    t4.textContent = f.closed ? "ENERGIZED" : "DE-ENERGIZED";
+
+    fdGroup.append(t1, t2, t3, t4);
+    g.append(fdGroup);
+    baysHost.append(g);
+  });
+}
+
+/* Dark industrial trend scopes: semantic colors, readable axes and labels */
+function drawScopes() {
+  if (!S) return;
+  const p = S.plant, b = S.budget;
+  mwHistory.push({ mw: p.mw, surge: p.surge_mw, limit: p.limit_mw });
+  vHistory.push({ v: p.v_pu, pct: Math.min(100, (b.used / Math.max(0.01, b.cap)) * 100) });
+  if (mwHistory.length > 60) mwHistory.shift();
+  if (vHistory.length > 60) vHistory.shift();
+
+  const mwLabel = $("#scope-mw-txt"), vLabel = $("#scope-v-txt");
+  if (mwLabel) mwLabel.textContent = `${p.mw.toFixed(2)} / ${p.limit_mw.toFixed(2)} MW`;
+  const budPct = Math.round((b.used / Math.max(0.01, b.cap)) * 100);
+  if (vLabel) vLabel.textContent = `Vmin: ${p.v_pu.toFixed(3)} pu | Budget: ${budPct}%`;
+
+  const drawGrid = (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#081120"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#1b3050"; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = 20 + i * ((h - 32) / 4);
+      ctx.beginPath(); ctx.moveTo(34, y); ctx.lineTo(w - 8, y); ctx.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+      const x = 34 + i * ((w - 42) / 5);
+      ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, h - 12); ctx.stroke();
+    }
+    ctx.font = "10px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "#7d92b2";
+  };
+  const plot = (ctx, points, color, dash = [], width = 2.5) => {
+    if (!points.length) return;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.setLineDash(dash);
+    ctx.beginPath(); points.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); }); ctx.stroke(); ctx.restore();
+  };
+  const c1 = $("#scope-mw"), x1 = c1 && c1.getContext("2d");
+  if (x1) {
+    const w = c1.width, h = c1.height; drawGrid(x1, w, h);
+    const maxMw = Math.max(8, p.limit_mw * 1.18, ...mwHistory.map(v => v.mw * 1.12));
+    const y = v => h - 12 - (v / maxMw) * (h - 34);
+    x1.fillText(`${maxMw.toFixed(1)} MW`, 3, 18); x1.fillText("0", 17, h - 9);
+    const limitY = y(p.limit_mw);
+    plot(x1, [[34, limitY], [w - 8, limitY]], "#e6b85c", [6, 4], 1.8);
+    x1.fillStyle = "#e6b85c"; x1.fillText(`THERMAL CAP ${p.limit_mw.toFixed(2)} MW`, 40, Math.max(12, limitY - 5));
+    const pts = mwHistory.map((v, i) => [34 + (i / Math.max(1, mwHistory.length - 1)) * (w - 42), y(v.mw)]);
+    plot(x1, pts, "#3ddc97", [], 2.8);
+    if (pts.length) { const q = pts[pts.length - 1]; x1.fillStyle = "#3ddc97"; x1.beginPath(); x1.arc(q[0], q[1], 3, 0, Math.PI * 2); x1.fill(); }
+  }
+  const c2 = $("#scope-v"), x2 = c2 && c2.getContext("2d");
+  if (x2) {
+    const w = c2.width, h = c2.height; drawGrid(x2, w, h);
+    x2.fillText("1.05 pu", 2, 18); x2.fillText("0.85", 7, h - 9);
+    const vPts = vHistory.map((v, i) => [34 + (i / Math.max(1, vHistory.length - 1)) * (w - 42), h - 12 - (Math.max(0, Math.min(1, (v.v - .85) / .2)) * (h - 34))]);
+    const bPts = vHistory.map((v, i) => [34 + (i / Math.max(1, vHistory.length - 1)) * (w - 42), h - 12 - (Math.max(0, Math.min(100, v.pct)) / 100) * (h - 34)]);
+    plot(x2, vPts, "#8be9bd", [], 2.8); plot(x2, bPts, "#e6b85c", [6, 4], 2.1);
+    x2.fillStyle = "#7d92b2"; x2.fillText("VOLTAGE (SOLID)  ·  BUDGET (DASHED)", 40, 13);
+  }
+}
+
+/* Asset Plug-In Studio Cards */
+function renderAssetStudio() {
+  if (!S) return;
+  const colorMode = true;
+  const slots = [
+    { slot: "TRANSFORMER", title: "33/11 kV Main Transformer T1", desc: "Substation incomer transformer node on SLD", fallback: "" },
+    ...S.feeders.map(f => ({
+      slot: "CB_" + f.feeder,
+      title: `${f.bay} Circuit Breaker`,
+      desc: `Interactive breaker switch for ${short(f.feeder)}`,
+      fallback: ""
+    })),
+    ...S.feeders.map(f => ({
+      slot: "FEEDER_" + f.feeder,
+      title: `${short(f.feeder)} · ${f.line}`,
+      desc: `Outgoing feeder site & load block (${f.zone})`,
+      fallback: f.asset_present ? "/" + f.asset : ""
+    }))
+  ];
+
+  const host = $("#asset-slots-grid");
+  host.replaceChildren();
+  slots.forEach(item => {
+    const url = getAssetUrl(item.slot, item.fallback);
+    const c = card(url ? "ok" : "", item.title, item.desc);
+    if (url) {
+      const img = el("img", "asset-preview" + (colorMode ? " color-mode" : ""));
+      img.src = url;
+      img.alt = item.title;
+      c.append(img);
+    } else {
+      c.append(el("small", null, "Currently using dynamic vector schematic."));
+    }
+    const row = el("div", "form");
+    row.style.marginTop = "8px";
+    const inp = el("input");
+    inp.type = "file";
+    inp.accept = "image/png,image/jpeg,image/webp,image/svg+xml";
+    inp.style.maxWidth = "175px";
+    inp.onchange = () => { if (inp.files[0]) uploadFileToSlot(item.slot, inp.files[0]); };
+    row.append(inp);
+    if (url) {
+      row.append(button("CLEAR", () => act("clear_asset", { slot: item.slot })));
+    }
+    c.append(row);
+    host.append(c);
+  });
+}
+
+/* Original Unified Pipeline Helper Views */
+function chart(fid) {
+  const h = (S.history[fid] || []).slice(-60), w = 320, ht = 104;
+  const root = svg("svg", { viewBox: `0 0 ${w} ${ht}`, role: "img", "aria-label": `Physical and reported feeder load trend for ${short(fid)}` });
+  root.append(svg("rect", { x: 0, y: 0, width: w, height: ht, rx: 6, fill: "#081120" }));
+  for (let i = 0; i <= 3; i++) root.append(svg("line", { x1: 28, y1: 12 + i * 25, x2: 312, y2: 12 + i * 25, stroke: "#1b3050", "stroke-width": 1 }));
+  const top = Math.max(0.5, ...h.map(r => Math.max(Number(r[1]) || 0, Number(r[2]) || 0))) * 1.15;
+  const points = idx => h.map((r, n) => `${28 + (h.length > 1 ? n / (h.length - 1) : 1) * 284},${87 - ((Number(r[idx]) || 0) / top) * 72}`).join(" ");
+  root.append(svg("polyline", { fill: "none", stroke: "#3ddc97", "stroke-width": 2.7, "stroke-linecap": "round", "stroke-linejoin": "round", points: points(1) }));
+  root.append(svg("polyline", { fill: "none", stroke: "#e6b85c", "stroke-width": 2.2, "stroke-dasharray": "6 4", "stroke-linecap": "round", points: points(2) }));
+  const label = svg("text", { x: 5, y: 10, fill: "#7d92b2", "font-size": 8 }); label.textContent = `${h.length} samples · MW`; root.append(label);
+  if (h.length) { const last = h[h.length - 1]; const stamp = svg("text", { x: 312, y: 100, fill: "#7d92b2", "font-size": 8, "text-anchor": "end" }); stamp.textContent = `latest ${Number(last[0]).toFixed(1)}s`; root.append(stamp); }
+  return root;
+}
+
+function blade(f) {
+  const s = svg("svg", { viewBox: "0 0 200 40", role: "img" });
+  const stroke = f.closed ? "#76f000" : "#ff6878";
+  const line = (x1, y1, x2, y2, c, d) => s.append(svg("line", { x1, y1, x2, y2, stroke: c, "stroke-width": 3.5, "stroke-linecap": "round", "stroke-dasharray": d || "" }));
+  line(5, 28, 75, 28, stroke);
+  line(75, 28, f.closed ? 125 : 112, f.closed ? 28 : 6, stroke);
+  line(125, 28, 195, 28, stroke, f.closed ? "" : "5 5");
+  return s;
+}
+
+function meterCard(fid) {
+  const m = S.telemetry[fid], rows = S.history[fid] || [];
+  const delta = m.reported_mw - m.physical_mw;
+  const failed = m.tests.filter(t => !t[1]);
+  const c = card(m.trusted ? "ok" : "bad", `${m.meter} · Trust ${m.trust.toFixed(2)}`,
+    `${short(fid)} · Physical ${m.physical_mw.toFixed(2)} MW · Reported ${m.reported_mw.toFixed(2)} MW`,
+    failed.length ? failed.map(t => `${t[0]}: ${t[2]}`).join(" · ") : "All integrity checks passing");
+  const meta = el("div", "telemetry-meta");
+  const status = el("span", m.trusted ? "telemetry-live" : "telemetry-fault", m.trusted ? "● INTEGRITY OK" : "● INTEGRITY FAULT");
+  const deviation = el("span", Math.abs(delta) > 0.02 ? "telemetry-fault" : "telemetry-delta", `Δ ${delta >= 0 ? "+" : ""}${delta.toFixed(3)} MW`);
+  const samples = el("span", "telemetry-samples", `${rows.length} samples · 1 s sampling`);
+  meta.append(status, deviation, samples); c.append(meta);
+  const legend = el("div", "telemetry-legend");
+  legend.append(el("span", "legend-physical", "Physical load"), el("span", "legend-reported", "Reported load")); c.append(legend, chart(fid));
+  return c;
+}
+
+function bayCard(f) {
+  return card(f.locks.length || f.earthed ? "warn" : "ok", f.bay,
+    `Breaker ${f.closed ? "CLOSED" : "OPEN"} · Earth ${f.earthed ? "APPLIED" : "OFF"}`,
+    ...(f.locks.length ? f.locks.map(l => `${l.permit} · Crew ${l.crew} · HSM ${l.hsm ? "verified" : "UNVERIFIED"}`) : ["No active LOTO permits"]));
+}
+
+function feederCard(f, photo) {
+  const colorMode = true;
+  const c = card(f.closed ? "ok" : "bad", `${short(f.feeder)} [${f.closed ? "CLOSED" : "OPEN"}]`, f.line,
+    `${f.physical_mw.toFixed(2)} MW · ${f.amps} A · ${(f.share * 100).toFixed(0)}% connected`,
+    `${f.zone} · ${f.safety_class}${f.stuck ? " · STUCK" : ""}`);
+  if (f.rep_closed !== f.closed) c.append(el("small", "t-bad", "Head-end reports " + (f.rep_closed ? "CLOSED" : "OPEN")));
+  c.insertBefore(blade(f), c.children[1]);
+  if (photo) {
+    const url = getAssetUrl("FEEDER_" + f.feeder, f.asset_present ? "/" + f.asset : "");
+    if (url) {
+      const i = el("img", "asset-preview" + (colorMode ? " color-mode" : ""));
+      i.src = url; i.alt = f.line; c.append(i);
+    }
+    const btn = button("PLUG IN / CHANGE IMAGE", () => openSlotModal("FEEDER_" + f.feeder, short(f.feeder)));
+    btn.style.marginTop = "6px";
+    c.append(btn);
+  }
+  return c;
+}
+
+function envelope() {
+  const p = S.plant, b = S.budget;
+  return [
+    card(b.used >= b.cap ? "bad" : "ok", `${b.used.toFixed(2)} / ${b.cap.toFixed(2)} MW-eq`, "Weighted MW shed in rolling 10-minute budget"),
+    card(p.mw > p.limit_mw ? "bad" : "ok", `${p.mw.toFixed(2)} / ${p.limit_mw} MW`, `Load vs ${S.env.topology} thermal rating (CLPU surge ${p.surge_mw.toFixed(2)} MW)`),
+    card(p.v_pu < 0.92 ? "bad" : "ok", `${p.v_pu.toFixed(3)} pu`, `Far-end voltage · ${p.hz.toFixed(2)} Hz system frequency`)
+  ];
+}
+
+function moduleView(n) {
+  const cmd = run.cmd, ids = cmd.feeder === "ALL" ? S.feeders.map(f => f.feeder) : [cmd.feeder];
+  const fs = S.feeders.filter(f => ids.includes(f.feeder)), st = run.trace[n - 1];
+  const wrap = el("div", "grid"), p = S.principals[cmd.principal];
+  if (n === 1 && p) wrap.append(card(p.revoked || p.quarantined ? "bad" : "ok", cmd.principal, p.role, `Epoch ${p.epoch} · CVSS ${p.cvss} · SBOM ${p.running_sbom}`, `Zones: ${p.zones.join(", ")}`));
+  if (n === 2) ids.forEach(i => wrap.append(meterCard(i)));
+  if (n === 3) fs.forEach(f => wrap.append(bayCard(f)));
+  if (n === 4) envelope().forEach(c => wrap.append(c));
+  if (n === 5) wrap.append(card(st.status === "BLOCK" ? "bad" : "ok", st.claims ? st.claims.jti : "No token", `HTTP ${st.http ?? "-"} · ${S.signer}`, st.digest ? "Digest " + st.digest.slice(0, 24) : "", st.claims ? `Valid ${Math.round(st.claims.exp - st.claims.iat)}s, single-use` : ""));
+  if (n === 6) fs.forEach(f => wrap.append(feederCard(f, false)));
+  return wrap;
+}
+
+function drawPipeline() {
+  const trace = run ? run.trace : null;
+  $("#run-title").textContent = run ? `${run.cmd.principal} · ${run.cmd.op} · ${short(run.cmd.feeder)}${run.step2 ? " (stagger step)" : ""}${shown >= total() ? " -> " + run.final : " -> checking..."}` : "Pipeline Verification Trace";
+  let before = 0; const steps = [], blocks = [];
+  META.stages.forEach((name, i) => {
+    const st = trace && trace[i], n = st ? st.checks.length : 0, open = st && st.status !== "SKIP" && shown > before && i < limit, done = open && shown >= before + n;
+    const chip = el("div", "step " + (done ? st.status : open ? "" : "wait"));
+    chip.append(el("b", null, `${i + 1}. ${name}`), el("div", null, done ? st.verdict : open ? "checking" : st && st.status === "SKIP" ? "locked" : "waiting"));
+    steps.push(chip);
+    if (open) {
+      const row = el("div", "stage"), left = el("div", "card " + (done ? (st.status === "PASS" ? "ok" : st.status === "BLOCK" ? "bad" : "warn") : ""));
+      left.append(el("b", null, `Stage ${i + 1} · ${name}`));
+      st.checks.slice(0, shown - before).forEach(c => {
+        const l = el("div", "ck");
+        l.append(el("span", "check-status " + (c.state === "ok" ? "check-pass" : c.state === "fail" ? "check-fail" : "check-warn"), c.state === "ok" ? "PASS" : c.state === "fail" ? "FAIL" : "INFO"), el("span", null, `${c.name}: ${c.detail}`));
+        left.append(l);
+      });
+      row.append(left, done ? moduleView(i + 1) : el("div"));
+      blocks.push(row);
+    } else {
+      blocks.push(el("div", "stage locked", `Stage ${i + 1} · ${name}: ${!st ? "awaiting command" : st.status === "SKIP" ? "bypassed/locked because an earlier gate halted execution" : "locked until preceding stage passes"}`));
+    }
+    before += n;
+  });
+  $("#stepper").replaceChildren(...steps);
+  $("#stages").replaceChildren(...blocks);
+
+  // Also update compact gate summary on Live Substation SLD tab
+  if (run) {
+    const box = $("#sld-gate-summary");
+    box.replaceChildren();
+    const okRun = run.final === "EXECUTED" || run.final === "STAGGERED";
+    const tone = okRun ? "t-ok" : run.final === "ESCALATE" ? "t-warn" : "t-bad";
+    const hdr = el("div", tone, `FINAL VERDICT: ${run.final} (${run.cmd.op} on ${short(run.cmd.feeder)})`);
+    hdr.style.marginBottom = "6px";
+    box.append(hdr);
+    run.trace.forEach((st, idx) => {
+      const line = el("div", null, `S${idx + 1} ${META.stages[idx]}: ${st.verdict}`);
+      line.style.padding = "2px 0";
+      box.append(line);
+    });
+    $("#last-verdict-badge").textContent = run.final;
+  }
+}
+
+const total = () => run ? run.trace.reduce((a, s) => a + s.checks.length, 0) : 0;
+function endOf(stage) { return run.trace.slice(0, stage).reduce((a, s) => a + s.checks.length, 0); }
+function reveal() {
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const cap = Math.min(total(), limit < 99 ? endOf(limit) : total());
+    if (shown < cap) { shown++; drawPipeline(); }
+    else { clearInterval(timer); drawPipeline(); $("#next").hidden = !(limit < 99 && shown < total()); }
+  }, 90);
+}
+function adopt(r) { run = r; shown = 0; limit = $("#pause").checked ? 1 : 99; $("#next").hidden = true; reveal(); }
+
+function toggleTopologyQuick() {
+  const nextTopo = S.env.topology === "N" ? "N-1" : "N";
+  act("settings", { env: { topology: nextTopo } });
+}
+
+function render() {
+  const p = S.plant, open = S.incidents.filter(i => i.status !== "closed");
+  const pills = $("#top-pills");
+  pills.replaceChildren(
+    el("span", "pill inv", `LOAD: ${p.mw.toFixed(2)} / ${p.limit_mw} MW`),
+    el("span", "pill", `V_MIN: ${p.v_pu.toFixed(3)} pu`),
+    el("span", "pill", `FREQ: ${p.hz.toFixed(2)} Hz`),
+    el("span", open.length ? "pill warn" : "pill", `INCIDENTS: ${open.length}`),
+    el("span", "pill", `APPROVALS: ${S.approvals.length}`),
+    el("span", "pill", `SIGN: ${String(S.signer).split(" ")[0]}`)
+  );
+
+  renderSLD();
+  drawScopes();
+
+  if (view === "Asset Plug-Ins") renderAssetStudio();
+  if (view === "Overview") {
+    const crit = open.filter(i => i.severity === "critical").length;
+    const off = Object.values(S.controls).filter((v, i) => !v && Object.keys(S.controls)[i] !== "ratelimit").length;
+    const aiRisk = S.ai ? S.ai.correlation.risk_score : 0;
+    const aiPosture = S.ai ? S.ai.correlation.posture : "NOMINAL";
+    $("#kpis").replaceChildren(...[
+      [crit ? "bad" : "ok", crit, "Open Critical Incidents"],
+      [open.length ? "warn" : "ok", open.length, "Open Incidents"],
+      [S.hazards ? "bad" : "ok", S.hazards, "Live-Work LOTO Hazards"],
+      [off ? "bad" : "ok", off, "Disabled Security Controls"],
+      [S.chain.valid ? "ok" : "bad", S.chain.valid ? "INTACT" : "BROKEN", "SHA-256 Audit Chain"],
+      [aiRisk >= 50 ? "bad" : aiRisk >= 25 ? "warn" : "ok", `${aiRisk}/100`, `AI Risk Posture (${aiPosture})`]
+    ].map(([c, v, t]) => { const k = card(c, String(v), t); k.firstChild.className = "big"; return k; }));
+    $("#layers").replaceChildren(...Object.entries(META.controls).map(([k, t]) => card(S.controls[k] ? "ok" : "warn", t, S.controls[k] ? "ACTIVE" : "BYPASSED")));
+    table("#recent", ["ID", "Severity", "Incident Summary"], S.incidents.slice(0, 6).map(i => [i.id, [i.severity, i.severity === "critical" ? "t-bad" : "t-warn"], i.title]), "No incidents recorded.");
+  }
+  if (view === "Overview") renderAttention();
+  if (view === "AI & Copilot") renderAI();
+  if (view === "Detection Lab") renderDetectionLab();
+  if (view === "Security Assurance") renderAssurance();
+  if (view === "Adapters") renderAdapters();
+  if (view === "Timeline") renderTimeline();
+  if (view === "Command Pipeline" && !timer) drawPipeline();
+  if (view === "Incidents") {
+    $("#approvals").replaceChildren(...(S.approvals.length ? S.approvals.map(a => {
+      const c = card("warn", `${a.op} ${short(a.feeder)}`, "Requested by " + a.principal);
+      c.append(
+        button("APPROVE", async () => { const j = await act("approve", { id: a.id, approver: $("#approver").value }); if (j && j.trace) { go("Command Pipeline"); adopt(j); } }, "b primary"),
+        button("REJECT", () => act("approve", { id: a.id, approver: $("#approver").value, reject: true }))
+      );
+      return c;
+    }) : [card("", "No pending approvals", "Commands exceeding consequence thresholds appear here for dual sign-off.")]));
+    renderPlaybooks();
+    table("#incidents", ["ID", "Time", "Severity", "Incident & Evidence", "Status", "Actions"], S.incidents.map(i => {
+      const a = el("div", "form");
+      [["ACK", "acknowledged"], ["CLOSE", "closed"]].forEach(([t, v]) => a.append(button(t, () => act("incident_update", { id: i.id, status: v, note: $("#note").value }))));
+      a.append(button("AI EXPLAIN", () => explainIncidentAI(i)));
+      a.append(button("PROPOSE CONTAINMENT", () => proposeContainment(i.id)));
+      const link = el("a", null, "Report"); link.href = "/api/report/" + i.id; a.append(link);
+      return [i.id, i.at.slice(11), [i.severity, i.severity === "critical" ? "t-bad" : "t-warn"], i.title + " | " + i.detail, i.status + (i.note ? " · " + i.note : ""), a];
+    }), "No incidents yet.");
+  }
+  if (view === "Identity") {
+    table("#prins", ["Principal", "Role", "Source", "Epoch", "Operations", "Zones", "SBOM", "CVSS", "Status"], Object.entries(S.principals).map(([k, v]) => [k, v.role, v.source, v.epoch, v.ops.join(", "), v.zones.length === 4 ? "all" : v.zones.join(", "), v.running_sbom, v.cvss, v.revoked ? ["REVOKED", "t-bad"] : v.quarantined ? ["QUARANTINED", "t-bad"] : ["ACTIVE", "t-ok"]]));
+    table("#zones", ["Zone", "Feeder", "Safety Class", "Weight", "Authorized Principals"], S.feeders.map(f => [f.zone, short(f.feeder), f.safety_class, f.weight, Object.entries(S.principals).filter(([, v]) => v.zones.includes(f.zone)).map(([k, v]) => `${k} #${v.epoch}`).join(", ")]));
+  }
+  if (view === "Telemetry") $("#meters").replaceChildren(...S.feeders.map(f => meterCard(f.feeder)));
+  if (view === "Field Safety") $("#bays").replaceChildren(...S.feeders.map(bayCard));
+  if (view === "Consequence") {
+    $("#envelope").replaceChildren(...envelope());
+    Object.entries(S.env).forEach(([k, v]) => { const i = $("#e-" + k); if (i && i !== document.activeElement) i[i.type === "checkbox" ? "checked" : "value"] = v; });
+  }
+  if (view === "Token & HES") {
+    const rows = S.tables[$("#tbl").value], cols = rows.length ? Object.keys(rows[0]) : ["rows"];
+    table("#sql", cols, rows.map(r => cols.map(c => r[c])), "No rows yet. Execute a command to populate SQLite.");
+  }
+  if (view === "Feeder Ops") $("#feeders").replaceChildren(...S.feeders.map(f => feederCard(f, true)));
+  if (view === "Audit & Settings") {
+    $("#chain").textContent = S.chain.valid ? `Cryptographic Ledger · Chain Intact (${S.chain.count} entries)` : `Cryptographic Ledger · CHAIN BROKEN at entry ${S.chain.broken_at}`;
+    table("#ledger", ["#", "Payload", "SHA-256 Hash"], S.ledger.map(r => [r.seq, r.payload, r.hash]));
+    $$("#controls input").forEach(i => { if (i !== document.activeElement) i.checked = S.controls[i.dataset.k]; });
+    if (S.db_summary) {
+      $("#db-summary-grid").replaceChildren(...Object.entries(S.db_summary).map(([t, n]) => card("ok", String(n), `SQLite: ${t}`)));
+    }
+    if (USER && USER.role === "ADMIN") refreshUsersTable();
+    else $("#users-table").replaceChildren(el("div", "muted", "Sign in as ADMIN to inspect RBAC user accounts."));
+  }
+}
+
+async function refresh() {
+  S = await api("/api/state");
+  watch();
+  const r = S.last_run;
+  if (r && (!run || r.id !== run.id)) {
+    if (view === "Command Pipeline") adopt(r);
+    else { run = r; shown = 99; limit = 99; }
+  }
+  if (timer && shown >= total()) timer = null;
+  render();
+  $("#last-upd").textContent = new Date().toLocaleTimeString([], { hour12: false });
+}
+
+function go(name) {
+  view = name;
+  $$("main section").forEach(s => s.classList.toggle("on", s.dataset.v === name));
+  $$("#nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === name ? "page" : "false"));
+  history.replaceState(null, "", "#" + encodeURIComponent(name));
+  if (S) render();
+}
+
+function showBench() {
+  const modes = Object.keys(META.modes);
+  $("#totals").replaceChildren(
+    ...modes.map(m => { const t = bench.totals[m]; return card(t.contained === t.attacks ? "ok" : "bad", `${m}: ${t.contained}/${t.attacks} Attacks Contained`, META.modes[m], `False positives: ${t.false_positives}/${t.benign} benign`); }),
+    card("ok", `p50 ${bench.p50_ms} ms · p95 ${bench.p95_ms} ms`, "End-to-end 5-stage decision latency")
+  );
+  table("#matrix", ["Module", "Scenario", ...modes, "Peak MW Shed (B0 / B2)"], Object.entries(bench.rows).map(([id, r]) => {
+    const sc = META.scenarios[id];
+    return [sc.module, sc.title, ...modes.map(m => r[m].breach ? ["BREACH", "t-bad"] : r[m].false_positive ? ["FALSE POS", "t-warn"] : [sc.benign ? "ALLOWED" : "CONTAINED", "t-ok"]), `${r.B0.peak_off_mw} / ${r.B2.peak_off_mw}`];
+  }));
+  $("#bench-csv").hidden = false;
+}
+
+/* ===================== console additions: grouped nav, timeline, attention list, palette, alerts ===================== */
+const NAV_GROUPS = [
+  ["MONITOR", ["Overview", "Timeline", "AI & Copilot", "Incidents", "Telemetry"]],
+  ["OPERATE", ["Live Substation SLD", "Command Pipeline", "Feeder Ops", "Field Safety"]],
+  ["DEFEND", ["Consequence", "Identity", "Token & HES", "Detection Lab", "Security Assurance", "Attack Lab"]],
+  ["SYSTEM", ["Adapters", "Asset Plug-Ins", "Audit & Settings"]],
+];
+const ALL_VIEWS = NAV_GROUPS.flatMap(g => g[1]);
+let live = true, tlKind = "ALL", tlQuery = "", tlOpen = null, seenInc = null, seenApr = null, lastRunId = null;
+
+function buildNav() {
+  const nav = $("#nav"); let n = 0;
+  NAV_GROUPS.forEach(([label, items]) => {
+    nav.append(el("div", "nav-group", label));
+    items.forEach(name => {
+      const b = el("button", null, name); b.dataset.v = name; n++;
+      if (n <= 9) b.append(el("span", "k", String(n)));
+      b.onclick = () => go(name); nav.append(b);
+    });
+  });
+}
+function initialView() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  return ALL_VIEWS.includes(h) ? h : "Overview";
+}
+
+/* ---- timeline: every ledger event, newest first, filterable, expandable ---- */
+function parseEvent(r) { try { return { seq: r.seq, hash: r.hash, p: JSON.parse(r.payload) }; } catch (e) { return { seq: r.seq, hash: r.hash, p: { kind: "UNPARSEABLE", raw: r.payload } }; } }
+function evTone(p) {
+  const k = p.kind, res = String(p.result || "");
+  if (k === "COMMAND") return /DENIED|BLOCK|REJECT|FAIL/i.test(res) ? "r" : /ESCALAT|PEND|STAGGER|HELD|QUEUE/i.test(res) ? "a" : "g";
+  if (k === "INCIDENT") return p.status === "closed" ? "m" : "r";
+  if (k === "HES_DIRECT") return p.executed ? "r" : "g";
+  if (k === "FIELD") return p.accepted === false ? "r" : "g";
+  if (k === "FAULT_INJECTED" || k === "APPROVAL_REJECTED" || k === "STAGGER_CANCELLED") return "a";
+  return "m";
+}
+function evSummary(p) {
+  switch (p.kind) {
+    case "COMMAND": return `${p.principal} · ${p.op} ${short(p.target || "")} → ${p.result}`;
+    case "FIELD": return `${short(p.feeder || "")} ${p.action} · crew ${p.crew} · ${p.accepted ? "accepted" : "refused"}`;
+    case "FAULT_INJECTED": return `${short(p.feeder || "")} · ${p.fault}`;
+    case "PRINCIPAL": return `${p.principal} · ${p.action}`;
+    case "HES_DIRECT": return `direct head-end call · ${p.executed ? "EXECUTED without a verdict token" : "rejected"}`;
+    case "INCIDENT": return `${p.id} → ${p.status}`;
+    default: return Object.entries(p).filter(([k]) => k !== "kind" && k !== "at").map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join("  ");
+  }
+}
+function renderTimeline() {
+  const evs = S.ledger.map(parseEvent);
+  const counts = {}; evs.forEach(e => counts[e.p.kind] = (counts[e.p.kind] || 0) + 1);
+  const chips = $("#tl-chips"); chips.replaceChildren();
+  [["ALL", evs.length], ...Object.entries(counts)].forEach(([k, n]) => {
+    const c = el("button", "chip", `${k} ${n}`); c.setAttribute("aria-pressed", tlKind === k);
+    c.onclick = () => { tlKind = k; renderTimeline(); }; chips.append(c);
+  });
+  const q = tlQuery.toLowerCase();
+  const shown = evs.filter(e => (tlKind === "ALL" || e.p.kind === tlKind) && (!q || (e.p.kind + " " + evSummary(e.p) + " " + e.hash).toLowerCase().includes(q)));
+  const box = $("#tl-list"); box.replaceChildren();
+  $("#tl-note").textContent = `Showing ${shown.length} of the latest ${evs.length} events · ledger holds ${S.chain.count ?? evs.length} in total`;
+  if (!shown.length) { box.append(el("div", "muted", evs.length ? "No events match this filter." : "No events yet. Play a scenario or send a command to start the ledger.")); return; }
+  shown.forEach(e => {
+    const row = el("div", "tl-row"); row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", tlOpen === e.seq);
+    row.append(el("span", "muted", e.p.at || "--:--:--"), el("span", "tl-kind " + evTone(e.p), e.p.kind), el("span", null, evSummary(e.p)));
+    const toggle = () => { tlOpen = tlOpen === e.seq ? null : e.seq; renderTimeline(); };
+    row.onclick = toggle; row.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } };
+    box.append(row);
+    if (tlOpen === e.seq) box.append(el("div", "tl-detail", `seq ${e.seq}   hash ${e.hash}\n` + JSON.stringify(e.p, null, 2)));
+  });
+}
+
+/* ---- overview: exceptions first ---- */
+function renderAttention() {
+  const open = S.incidents.filter(i => i.status !== "closed"), crit = open.filter(i => i.severity === "critical").length;
+  const offCtl = Object.entries(S.controls).filter(([k, v]) => !v && k !== "ratelimit").map(([k]) => META.controls[k] || k);
+  const items = [];
+  if (crit) items.push(["r", `${crit} critical incident${crit > 1 ? "s" : ""} open`, "Incidents"]);
+  else if (open.length) items.push(["a", `${open.length} incident${open.length > 1 ? "s" : ""} open`, "Incidents"]);
+  if (S.approvals.length) items.push(["a", `${S.approvals.length} command${S.approvals.length > 1 ? "s" : ""} waiting for a second approver`, "Incidents"]);
+  if (S.hazards) items.push(["r", `${S.hazards} feeder${S.hazards > 1 ? "s" : ""} with live-work hazard (LOTO conflict)`, "Field Safety"]);
+  if (offCtl.length) items.push(["r", `Security control disabled: ${offCtl.join(", ")}`, "Audit & Settings"]);
+  if (!S.chain.valid) items.push(["r", `Audit chain broken at entry ${S.chain.broken_at}`, "Audit & Settings"]);
+  if (S.plant.mw > S.plant.limit_mw) items.push(["a", `Load ${S.plant.mw.toFixed(2)} MW is above the ${S.plant.limit_mw} MW thermal cap`, "Telemetry"]);
+  const host = $("#attn"); host.replaceChildren();
+  if (!items.length) { const b = el("div", "attn ok"); b.append(el("i")); b.firstChild.style.background = "var(--green)"; b.append(el("span", null, "No exceptions. All controls active, audit chain intact, no open incidents.")); host.append(b); return; }
+  items.forEach(([t, text, target]) => {
+    const b = el("button", "attn"); const dot = el("i"); dot.style.background = t === "r" ? "var(--red)" : "var(--amber)";
+    b.append(dot, el("span", null, text), el("span", "go", target + " →")); b.onclick = () => go(target); host.append(b);
+  });
+}
+
+/* ---- alerts: toast on new incidents, approvals and command verdicts ---- */
+function toast(text, tone, target) {
+  const t = el("div", "toast " + tone, text); t.onclick = () => { if (target) go(target); t.remove(); };
+  $("#toasts").append(t); setTimeout(() => t.remove(), 7000);
+}
+function watch() {
+  const inc = new Set(S.incidents.map(i => i.id)), apr = new Set(S.approvals.map(a => a.id));
+  const rid = S.last_run && S.last_run.id;
+  if (seenInc === null) { seenInc = inc; seenApr = apr; lastRunId = rid; return; }
+  S.incidents.forEach(i => { if (!seenInc.has(i.id)) toast(`${i.id} · ${String(i.severity).toUpperCase()} · ${i.title}`, i.severity === "critical" ? "r" : "a", "Incidents"); });
+  S.approvals.forEach(a => { if (!seenApr.has(a.id)) toast(`Approval needed: ${a.op} ${short(a.feeder)} requested by ${a.principal}`, "a", "Incidents"); });
+  if (rid && rid !== lastRunId && S.last_run.final) { const f = String(S.last_run.final); toast(`Command verdict: ${f}`, /DENIED|BLOCK/i.test(f) ? "r" : "g", "Command Pipeline"); }
+  seenInc = inc; seenApr = apr; lastRunId = rid;
+}
+
+/* ---- command palette (Ctrl/Cmd+K) ---- */
+let palSel = 0, palItems = [];
+function paletteActions() {
+  const a = ALL_VIEWS.map(v => ({ t: "Go to " + v, s: "view", f: () => go(v) }));
+  a.push({ t: "Reset grid", s: "action", f: () => $("#quick-reset-btn").click() });
+  a.push({ t: "Run B0 / B1 / B2 benchmark", s: "action", f: () => { go("Attack Lab"); $("#bench").click(); } });
+  a.push({ t: live ? "Pause live updates" : "Resume live updates", s: "action", f: () => $("#live-toggle").click() });
+  a.push({ t: "Export ledger CSV", s: "download", f: () => window.open("/api/export/ledger.csv") });
+  a.push({ t: "Export telemetry CSV", s: "download", f: () => window.open("/api/export/telemetry.csv") });
+  a.push({ t: "Export head-end log CSV", s: "download", f: () => window.open("/api/export/hes.csv") });
+  Object.entries(META.scenarios).forEach(([id, sc]) => a.push({ t: "Play scenario: " + sc.title, k: id + " " + sc.module + " " + sc.attack, s: sc.benign ? "benign" : "attack", f: async () => { const j = await act("scenario", { id }); if (j) go("Command Pipeline"); } }));
+  return a;
+}
+function drawPalette() {
+  const q = $("#pal-q").value.toLowerCase(), ul = $("#pal-list"); ul.replaceChildren();
+  palItems = paletteActions().filter(i => (i.t + " " + (i.k || "")).toLowerCase().includes(q)).slice(0, 40);
+  palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
+  palItems.forEach((it, i) => { const li = el("li", null, it.t); li.append(el("small", null, it.s)); li.setAttribute("aria-selected", i === palSel); li.onclick = () => runPalette(i); ul.append(li); });
+  if (!palItems.length) ul.append(el("li", null, "No match"));
+}
+function runPalette(i) { const it = palItems[i]; closePalette(); if (it) it.f(); }
+function openPalette() { $("#pal").classList.add("on"); $("#pal-q").value = ""; palSel = 0; drawPalette(); $("#pal-q").focus(); }
+function closePalette() { $("#pal").classList.remove("on"); }
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#pal").classList.contains("on") ? closePalette() : openPalette(); return; }
+  if ($("#pal").classList.contains("on")) {
+    if (e.key === "Escape") closePalette();
+    else if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palItems.length - 1, palSel + 1); drawPalette(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(0, palSel - 1); drawPalette(); }
+    else if (e.key === "Enter") runPalette(palSel);
+    return;
+  }
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (["input", "select", "textarea"].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-9]$/.test(e.key)) { const v = ALL_VIEWS[Number(e.key) - 1]; if (v) go(v); }
+  if (e.key === "/") { e.preventDefault(); openPalette(); }
+});
+
+window.addEventListener("hashchange", () => { const v = initialView(); if (v !== view && S) go(v); });
+
+function showAuthOverlay(msg = "") {
+  $("#auth-overlay").classList.add("on");
+  const err = $("#auth-err");
+  if (msg) { err.textContent = msg; err.hidden = false; }
+  else err.hidden = true;
+}
+
+function hideAuthOverlay() {
+  $("#auth-overlay").classList.remove("on");
+  $("#auth-err").hidden = true;
+}
+
+function updateAuthUI() {
+  const pill = $("#auth-pill"), lo = $("#logout-btn");
+  if (USER) {
+    pill.textContent = `${USER.username} (${USER.role})`;
+    pill.className = "pill inv";
+    lo.hidden = false;
+  } else {
+    pill.textContent = "NOT SIGNED IN";
+    pill.className = "pill warn";
+    lo.hidden = true;
+  }
+}
+
+function renderAI() {
+  if (!S || !S.ai) return;
+  const ml = S.ai.telemetry_ml, cor = S.ai.correlation, pos = S.ai.security_posture;
+  const cp = cor.control_plane || { findings: [], total_commands_inspected: 0, hes_rejections_inspected: 0 };
+  const chains = cor.attack_chains || [];
+  $("#ai-posture-pill").textContent = `${cor.posture} (${cor.risk_score}/100)`;
+  $("#ai-posture-pill").className = "pill " + (cor.risk_score >= 50 ? "warn" : "inv");
+  $("#ai-backend-lbl").textContent = `${ml.model_backend} · Peak ${ml.peak_score.toFixed(2)}`;
+  $("#ai-cp-lbl").textContent = `${cp.total_commands_inspected} commands · ${cp.hes_rejections_inspected} HES rejections`;
+  $("#ai-risk-kpis").replaceChildren(...[
+    [cor.risk_score >= 50 ? "bad" : cor.risk_score >= 25 ? "warn" : "ok", `${cor.risk_score}/100`, `Composite Risk (${cor.posture})`],
+    [chains.length ? "bad" : "ok", String(chains.length), "Correlated Attack Chains"],
+    [cp.finding_count ? "warn" : "ok", String(cp.finding_count || 0), "Control-Plane Detections"],
+    [pos && pos.posture_score < 90 ? "warn" : "ok", pos ? `${pos.posture_score}/100` : "--", `Security Posture (${pos ? pos.overall : "--"})`],
+    [ml.flagged_count ? "bad" : "ok", String(ml.flagged_count), "ML Flagged Feeders"],
+    [cor.thermal_headroom_mw < 0.6 ? "warn" : "ok", `${cor.thermal_headroom_mw >= 0 ? "+" : ""}${cor.thermal_headroom_mw.toFixed(2)} MW`, `Voltage margin ${cor.voltage_headroom_pu >= 0 ? "+" : ""}${cor.voltage_headroom_pu.toFixed(3)} pu`]
+  ].map(([c, v, t]) => { const k = card(c, v, t); k.firstChild.className = "big"; return k; }));
+
+  const chHost = $("#ai-chains");
+  chHost.replaceChildren();
+  if (chains.length) {
+    chains.forEach(ch => {
+      const mitreTxt = (ch.mitre_ics || []).map(m => `${m.technique_id} ${m.name} [${m.tactic}]`).join(" · ");
+      chHost.append(card(
+        ch.severity === "critical" ? "bad" : "warn",
+        `${ch.title} (conf ${(ch.confidence * 100).toFixed(0)}%)`,
+        `Assets: ${(ch.affected_assets || []).join(", ")}`,
+        `OBSERVED: ${(ch.observed_evidence || []).join(" | ")}`,
+        `HYPOTHESIS (Inferred): ${(ch.inferred_hypotheses || []).join(" ")}`,
+        mitreTxt ? `MITRE ICS: ${mitreTxt}` : "MITRE ICS: mapped to observed behavior only"
+      ));
+    });
+  } else {
+    chHost.append(card("ok", "No correlated multi-stage attack chains", "Observed telemetry, identity, HES, and LOTO signals show no chained intrusion."));
+  }
+
+  const patHost = $("#ai-patterns");
+  patHost.replaceChildren(card("ok", "Advisory Recommendations", ...cor.recommendations));
+
+  const cpHost = $("#ai-cp-findings");
+  cpHost.replaceChildren();
+  if (cp.findings && cp.findings.length) {
+    cp.findings.forEach(f => cpHost.append(card(
+      f.severity === "critical" ? "bad" : "warn",
+      `${f.kind} (${f.principal || "system"})`,
+      `OBSERVED: ${(f.observed_evidence || []).join(" | ")}`,
+      `HYPOTHESIS: ${f.hypothesis}`,
+      `MITRE ICS: ${(f.mitre_ics || []).join(", ")}`
+    )));
+  } else {
+    cpHost.append(card("ok", "Control-Plane Nominal", "No repeated breaker rejections, scope violations, abnormal sequences, or token reuse observed."));
+  }
+
+  if (pos && pos.domains) {
+    $("#ai-posture-grid").replaceChildren(...pos.domains.map(d => card(
+      d.status === "PASS" ? "ok" : d.status === "WARN" ? "warn" : "bad",
+      `${d.domain} · ${d.status}`,
+      d.evidence
+    )));
+  }
+
+  const mi = S.ai.model_integrity || {};
+  $("#ai-model-pill").textContent = mi.status || "UNVERIFIED";
+  $("#ai-model-pill").className = "pill " + (mi.verified ? "inv" : "warn");
+  $("#ai-model-info").replaceChildren(
+    card(mi.verified ? "ok" : "bad", mi.verified ? "SIGNATURE VERIFIED" : "TAMPER DETECTED (FAIL-SAFE)", mi.reason || "", `Signer: ${mi.signer_mode || "-"} (${mi.key_thumbprint || "-"})`),
+    card("ok", "Canonical SHA-256 Digest", (mi.model_digest || "").slice(0, 32) + "...", `Verified at: ${mi.verified_at || "-"}`, `Fail-safe mode: ${mi.failsafe_active ? "ACTIVE" : "OFF"}`)
+  );
+
+  $("#ai-feeders").replaceChildren(...ml.feeders.map(f => card(
+    f.severity === "normal" ? "ok" : f.severity === "critical" ? "bad" : "warn",
+    `${short(f.feeder)} · ${f.signature}`,
+    `Anomaly ${f.anomaly_score.toFixed(2)} · Trust ${f.trust.toFixed(2)} · CUSUM ${f.cusum}`,
+    `Residual ${f.residual_pct}% · EWMA ${f.ewma_pct}% · Drivers: ${f.drivers.join(", ")}`
+  )));
+
+  const lofoRows = [];
+  ml.feeders.forEach(f => {
+    if (f.explainability && f.explainability.features) {
+      f.explainability.features.forEach(ft => {
+        lofoRows.push([
+          short(f.feeder), ft.feature, ft.original_score, ft.score_without_feature,
+          (ft.contribution >= 0 ? "+" : "") + ft.contribution, ft.direction,
+          f.explainability.interaction_residual
+        ]);
+      });
+    }
+  });
+  table("#ai-lofo-table", ["Feeder", "Feature", "Orig Score", "Without Feature", "Contribution", "Direction", "Interaction Res"],
+    lofoRows, "All feeders nominal; inject a telemetry fault or run a scenario to inspect LOFO feature contributions.");
+
+  loadForensicsTimeline();
+  loadCopilotHistory();
+}
+
+let dlabCache = null, evCache = null, corrCache = null, assCache = null;
+
+function renderPlaybooks() {
+  const pbs = (S && S.playbooks) || [];
+  table("#playbooks-table", ["ID", "Incident", "Action", "Target", "Reason", "Status", "Approver / Result", "Actions"],
+    pbs.map(pb => {
+      const btns = el("div", "form");
+      if (pb.status === "PENDING_APPROVAL") {
+        btns.append(
+          button("APPROVE & EXECUTE", async () => { await act("containment/approve", { id: pb.id }); }, "b primary"),
+          button("REJECT", async () => { await act("containment/approve", { id: pb.id, reject: true }); })
+        );
+      } else {
+        btns.append(el("span", "muted", pb.executed_at ? new Date(pb.executed_at * 1000).toLocaleTimeString() : "-"));
+      }
+      return [
+        pb.id, pb.incident_id, pb.action, pb.target, pb.reason,
+        [pb.status, pb.status === "EXECUTED" ? "t-ok" : pb.status === "REJECTED" ? "t-bad" : "t-warn"],
+        (pb.approved_by || "-") + (pb.result && pb.result.message ? ` · ${pb.result.message}` : ""),
+        btns
+      ];
+    }), "No containment playbooks proposed yet.");
+}
+
+async function proposeContainment(incidentId) {
+  try {
+    const res = await api("/api/containment/propose", { incident_id: incidentId });
+    say(`Proposed ${res.playbooks.length} advisory containment playbook(s) for ${incidentId} (awaiting human approval).`, false);
+    await refresh();
+  } catch (e) {
+    say("Propose containment error: " + e.message, true);
+  }
+}
+
+function drawEvasionSVG(ev) {
+  const host = $("#evasion-plot");
+  host.replaceChildren();
+  const w = 720, h = 220, padL = 48, padR = 20, padT = 18, padB = 34;
+  const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, style: "width:100%;height:auto;background:#081120;border-radius:6px;" });
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (i / 4) * (h - padT - padB);
+    s.append(svg("line", { x1: padL, y1: y, x2: w - padR, y2: y, stroke: "#1b3050", "stroke-width": 1 }));
+    const lbl = svg("text", { x: padL - 6, y: y + 4, fill: "#87a0c4", "font-size": 10, "text-anchor": "end" });
+    lbl.textContent = `${100 - i * 25}%`;
+    s.append(lbl);
+  }
+  const y90 = padT + 0.10 * (h - padT - padB);
+  s.append(svg("line", { x1: padL, y1: y90, x2: w - padR, y2: y90, stroke: "#e6b85c", "stroke-dasharray": "4 4", "stroke-width": 1.2 }));
+  const colors = { static_residual: "#87a0c4", cusum: "#7bb8ff", ewma: "#e6b85c", isolation_forest: "#ff6378", full_hybrid: "#3ddc97" };
+  const maxB = Math.max(...ev.biases_mw);
+  Object.entries(ev.curves).forEach(([det, pts]) => {
+    const poly = pts.map(pt => {
+      const x = padL + (pt.bias_mw / maxB) * (w - padL - padR);
+      const y = padT + (1.0 - pt.detection_prob) * (h - padT - padB);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    s.append(svg("polyline", { fill: "none", stroke: colors[det] || "#fff", "stroke-width": det === "full_hybrid" ? 3 : 1.8, points: poly }));
+  });
+  ev.biases_mw.filter((_, idx) => idx % 2 === 0).forEach(b => {
+    const x = padL + (b / maxB) * (w - padL - padR);
+    const lbl = svg("text", { x, y: h - 10, fill: "#87a0c4", "font-size": 9.5, "text-anchor": "middle" });
+    lbl.textContent = `${b.toFixed(2)}`;
+    s.append(lbl);
+  });
+  const leg = el("div", "sld-legend");
+  Object.entries(colors).forEach(([det, col]) => {
+    const sp = el("span", null, det);
+    const sw = el("i", "legend-line"); sw.style.background = col;
+    sp.prepend(sw);
+    leg.append(sp);
+  });
+  host.append(s, leg);
+}
+
+async function runDetectionLabSuite() {
+  $("#dlab-status").textContent = "Running Detection Lab, Baseline Validation, and Evasion Sweep...";
+  try {
+    const [lab, base, ev] = await Promise.all([
+      api("/api/ai/detection_lab"),
+      api("/api/ai/baseline_validation"),
+      api("/api/ai/evasion_curve")
+    ]);
+    dlabCache = { lab, base }; evCache = ev;
+    $("#dlab-status").textContent = `Completed (${lab.split_sizes.test} held-out test samples; synthetic twin).`;
+    renderDetectionLab();
+  } catch (e) {
+    $("#dlab-status").textContent = "Error: " + e.message;
+  }
+}
+
+async function runCorrelatorEval() {
+  $("#dlab-status").textContent = "Evaluating Threat Correlator across 26 scenarios...";
+  try {
+    corrCache = await api("/api/ai/correlator_eval");
+    $("#dlab-status").textContent = `Correlator accuracy ${(corrCache.accuracy * 100).toFixed(1)}% across ${corrCache.total_scenarios} scenarios.`;
+    renderDetectionLab();
+  } catch (e) {
+    $("#dlab-status").textContent = "Error: " + e.message;
+  }
+}
+
+function renderDetectionLab() {
+  if (dlabCache) {
+    const { lab, base } = dlabCache;
+    table("#dlab-detectors", ["Detector", "AUROC", "95% Bootstrap CI", "TPR @ 1% FPR", "FPR", "Precision", "Recall", "Avg Delay (s)", "Batch ms"],
+      Object.entries(lab.detectors).map(([k, v]) => [k, v.auroc, `[${v.ci_95[0]}, ${v.ci_95[1]}]`, v.tpr_at_1pct_fpr, v.fpr, v.precision, v.recall, v.avg_detection_delay_s ?? "-", v.batch_inference_ms]));
+    const fh = lab.detectors.full_hybrid.per_attack, iso = lab.detectors.isolation_forest.per_attack;
+    table("#dlab-per-attack", ["Attack Category", "Full Hybrid AUROC", "Full Hybrid TPR@1%", "IF AUROC", "IF TPR@1%", "Avg Delay (s)"],
+      Object.keys(fh).map(cat => [cat, fh[cat].auroc, fh[cat].tpr_at_1pct_fpr, iso[cat].auroc, iso[cat].tpr_at_1pct_fpr, fh[cat].avg_delay_s ?? "-"]));
+    table("#dlab-baselines", ["Isolation Forest Baseline", "Overall AUROC", "SEQ_DESYNC AUROC", "Benign |seq|=1 FPR", "Scaler seq scale", "TPR @ 1% FPR"],
+      Object.entries(base.baselines).map(([k, v]) => [k, v.overall_auroc, v.per_attack.SEQ_DESYNC.auroc, v.benign_seq1_fpr, v.scaler_seq_scale, v.tpr]));
+    table("#dlab-ablation", ["Removed Feature", "AUROC Without Feature", "Delta AUROC"],
+      base.feature_ablation.map(a => [a.removed_feature, a.auroc_without_feature, (a.delta_auroc >= 0 ? "+" : "") + a.delta_auroc]));
+  }
+  if (evCache) {
+    $("#evasion-criterion").textContent = evCache.criterion;
+    drawEvasionSVG(evCache);
+    table("#evasion-min-table", ["Detector", "Min Reliably Detectable Bias (MW)", "FPR at 0.00 MW"],
+      Object.entries(evCache.min_reliably_detectable_bias_mw).map(([d, mv]) => [d, mv === null ? "Not reached <= 1.00 MW" : `${mv.toFixed(2)} MW`, evCache.curves[d][0].detection_prob]));
+  }
+  if (corrCache) {
+    $("#corr-kpis").replaceChildren(
+      card(corrCache.accuracy >= 0.9 ? "ok" : "warn", `${(corrCache.accuracy * 100).toFixed(1)}%`, `Correlator Accuracy (${corrCache.total_scenarios} scenarios)`),
+      card(corrCache.missed_correlations.length ? "bad" : "ok", String(corrCache.missed_correlations.length), "Missed Correlations"),
+      card(corrCache.incorrect_correlations.length ? "bad" : "ok", String(corrCache.incorrect_correlations.length), "Incorrect Correlations")
+    );
+    table("#corr-categories", ["Category", "Support", "Precision", "Recall", "F1"],
+      Object.entries(corrCache.per_category).map(([c, m]) => [c, m.support, m.precision, m.recall, m.f1]));
+    const cats = Object.keys(corrCache.confusion_matrix);
+    table("#corr-confusion", ["Actual \\ Pred", ...cats],
+      cats.map(gt => [gt, ...cats.map(pr => corrCache.confusion_matrix[gt][pr])]));
+  }
+}
+
+async function runAssuranceSuiteUI() {
+  $("#assurance-status").textContent = "Running 2,800 seeded adversarial sequences + 7 control mutations...";
+  try {
+    assCache = await api("/api/assurance/run", { seed: 20261212 });
+    $("#assurance-status").textContent = `Completed in ${assCache.duration_ms} ms (seed ${assCache.seed}).`;
+    renderAssurance();
+  } catch (e) {
+    $("#assurance-status").textContent = "Error: " + e.message;
+  }
+}
+
+function renderAssurance() {
+  const r = assCache || (S && S.assurance);
+  if (!r || r.ran === false) return;
+  $("#assurance-kpis").replaceChildren(...[
+    [r.all_invariants_passed ? "ok" : "bad", `${r.invariants_tested}/${r.invariants_tested}`, `Invariants Passed (${r.total_sequences} seqs)`],
+    [r.escaped_mutations.length === 0 ? "ok" : "bad", `${r.detected_mutations}/${r.total_mutations}`, `Mutations Caught (${r.mutation_coverage_pct}%)`],
+    [r.escaped_mutations.length === 0 ? "ok" : "bad", String(r.escaped_mutations.length), "Escaped Mutations"],
+    [r.supply_chain_boundary.all_passed ? "ok" : "bad", r.supply_chain_boundary.all_passed ? "PASS" : "FAIL", "Supply-Chain Boundary Checks"]
+  ].map(([c, v, t]) => { const k = card(c, v, t); k.firstChild.className = "big"; return k; }));
+  table("#assurance-invariants", ["Invariant", "Sequences", "Status", "Violations"],
+    r.invariants.map(x => [x.invariant, x.sequences_tested, [x.passed ? "PASS" : "FAIL", x.passed ? "t-ok" : "t-bad"], x.violations.length]));
+  table("#assurance-mutations", ["Mutation", "Description", "Detected", "Caught By Invariant", "Seed"],
+    r.mutations.map(m => [m.mutation_id, m.description, [m.detected ? "DETECTED" : "ESCAPED", m.detected ? "t-ok" : "t-bad"], m.caught_by || "-", m.reproducible_seed]));
+  $("#assurance-sc-box").replaceChildren(
+    card("ok", "Supply-Chain Mutation Root Cause & Fix", r.supply_chain_root_cause),
+    card(r.supply_chain_boundary.all_passed ? "ok" : "bad", "Positive / Negative / Boundary Checks",
+      ...Object.entries(r.supply_chain_boundary.checks).map(([k, v]) => `${k}: ${v ? "PASS" : "FAIL"}`))
+  );
+}
+
+async function loadForensicsTimeline() {
+  try {
+    const res = await api("/api/ai/forensics");
+    const valid = res.audit_chain && res.audit_chain.valid;
+    $("#ai-forensics-chain").textContent = valid ? `AUDIT CHAIN INTACT (${res.audit_chain.count} seq)` : "AUDIT CHAIN BROKEN";
+    $("#ai-forensics-chain").className = "pill " + (valid ? "inv" : "warn");
+    table("#ai-forensics-table", ["Time", "Source", "Category", "Kind", "Hash/Ref", "Summary"],
+      (res.timeline || []).slice(-35).reverse().map(ev => [ev.at, ev.source, ev.category, ev.kind, ev.hash_prefix, ev.summary]),
+      "No forensic timeline events yet.");
+  } catch (e) {}
+}
+
+async function loadCopilotHistory() {
+  try {
+    const res = await api("/api/ai/copilot_history");
+    const box = $("#copilot-log");
+    box.replaceChildren();
+    if (!res.history.length) {
+      box.append(el("div", "muted", "Ask a question below to inspect live digital twin security, physics, or incident telemetry."));
+      return;
+    }
+    res.history.forEach(h => {
+      const u = el("div", "cop-msg user");
+      u.append(el("div", "cop-meta", `${h.username} · query`), el("div", null, h.query));
+      const a = el("div", "cop-msg");
+      a.append(el("div", "cop-meta", `VAJRA COPILOT (${h.intent}) · ADVISORY`), el("div", null, h.response));
+      box.append(u, a);
+    });
+    box.scrollTop = box.scrollHeight;
+  } catch (e) {}
+}
+
+async function askCopilot(text) {
+  const q = (text || $("#copilot-q").value || "").trim();
+  if (!q) return;
+  $("#copilot-q").value = "";
+  try {
+    const res = await api("/api/ai/copilot", { query: q });
+    await loadCopilotHistory();
+    say(`Copilot answered (${res.intent})`, false);
+  } catch (e) {
+    say("Copilot error: " + e.message, true);
+  }
+}
+
+async function explainIncidentAI(inc) {
+  try {
+    const ex = await api("/api/ai/explain_incident", { id: inc.id });
+    $("#ai-inc-box").hidden = false;
+    $("#ai-inc-title").textContent = `AI EXPLANATION FOR ${inc.id} (${ex.mitre_ics}) — ADVISORY ONLY`;
+    const body = $("#ai-inc-body");
+    body.replaceChildren(
+      card(inc.severity === "critical" ? "bad" : "warn", "Observed Evidence & Root Cause", ex.root_cause, `Assets: ${(ex.affected_assets || []).join(", ")}`, `Tactics: ${(ex.tactics || []).join(", ")}`),
+      card("ok", "Inferred Hypothesis (Non-Attributive) & Actions", ex.inferred_hypothesis || "", ...ex.recommended_actions, "Verify: " + ex.verification)
+    );
+    const lofoRows = [];
+    (ex.feeder_explainability || []).forEach(f => {
+      if (f.explainability && f.explainability.features) {
+        f.explainability.features.forEach(ft => {
+          lofoRows.push([short(f.feeder), ft.feature, ft.original_score, ft.score_without_feature, (ft.contribution >= 0 ? "+" : "") + ft.contribution, ft.direction]);
+        });
+      }
+    });
+    table("#ai-inc-lofo", ["Feeder", "Feature (LOFO, non-causal)", "Orig Score", "Without Feature", "Contribution", "Direction"],
+      lofoRows, "No telemetry feeder anomaly active for this incident.");
+  } catch (e) {
+    say("AI explanation error: " + e.message, true);
+  }
+}
+
+async function renderAdapters() {
+  if (!S || !S.adapters) return;
+  $("#adapters-grid").replaceChildren(...S.adapters.map(a => {
+    const c = card(a.online ? "ok" : "bad", `${a.protocol} (${a.mode})`, a.description);
+    c.append(button("RUN ADAPTER PROBE", async () => {
+      try {
+        const res = await api("/api/adapters/test", { adapter: a.name, target: "ALL" });
+        say(res.message || "Probe complete", !res.ok);
+        await loadAdapterEvents();
+      } catch (e) {
+        say("Adapter error: " + e.message, true);
+      }
+    }, "b primary"));
+    return c;
+  }));
+  await loadAdapterEvents();
+}
+
+async function loadAdapterEvents() {
+  try {
+    const res = await api("/api/adapters/events");
+    table("#adapters-events", ["Adapter", "Protocol", "Direction", "Target", "Status", "Payload"],
+      res.events.map(ev => [ev.adapter_name, ev.protocol, ev.direction, ev.target, ev.status, JSON.stringify(ev.payload).slice(0, 140)]),
+      "No adapter probe events recorded yet.");
+  } catch (e) {}
+}
+
+async function refreshUsersTable() {
+  try {
+    const res = await api("/api/auth/users");
+    table("#users-table", ["Username", "Role", "Display Name", "Active"],
+      res.users.map(u => [u.username, u.role, u.display_name, u.active ? "YES" : "NO"]),
+      "No users");
+  } catch (e) {}
+}
+
+async function bootApp() {
+  META = await api("/api/meta");
+  S = await api("/api/state");
+  if (!initialized) {
+    initialized = true;
+    buildNav();
+
+    const fill = (sel, list) => list.forEach(([v, t]) => $(sel).append(new Option(t, v)));
+    const prs = Object.keys(S.principals).map(k => [k, k]);
+    const fds = META.feeders.map(f => [f.feeder, `${short(f.feeder)} · ${f.zone}`]);
+    fill("#c-principal", prs); fill("#pr", prs); $("#c-principal").value = "scada-dispatch";
+    fill("#c-op", [...META.ops, "TelemetryPoll"].map(o => [o, o])); $("#c-op").value = "OpenFeeder";
+    fill("#c-feeder", [...fds, ["ALL", "ALL feeders"]]); fill("#x-f", fds); fill("#l-f", META.feeders.map(f => [f.feeder, f.bay]));
+
+    $("#send").onclick = () => {
+      const body = {};
+      ["principal", "op", "feeder", "ticket", "epoch", "dpop", "nonce", "access_token"].forEach(k => body[k] = $("#c-" + k).value);
+      body.fraction = Number($("#c-fraction").value) / 100;
+      ["offhours", "unusual_origin", "tamper", "expire", "corrupt"].forEach(k => body[k] = $("#c-" + k).checked);
+      act("command", body);
+    };
+    $("#next").onclick = () => { limit++; while (limit < 6 && run.trace[limit - 1].status === "SKIP") limit++; $("#next").hidden = true; reveal(); };
+    $("#direct").onclick = () => act("direct");
+    $$("[data-pr]").forEach(b => b.onclick = () => act("principal", { principal: $("#pr").value, action: b.dataset.pr }));
+    $$("[data-fault]").forEach(b => b.onclick = () => act("fault", { feeder: $("#x-f").value, kind: b.dataset.fault }));
+    $$("[data-loto]").forEach(b => b.onclick = () => act("field", { feeder: $("#l-f").value, action: b.dataset.loto, crew: $("#l-crew").value, hsm: $("#l-hsm").checked }));
+    ["topology", "budget_pct", "surge_cap_pct", "fault", "lockout"].forEach(k => {
+      const i = $("#e-" + k);
+      i.onchange = () => act("settings", { env: { [k]: i.type === "checkbox" ? i.checked : i.value } });
+    });
+    Object.entries(META.controls).forEach(([k, t]) => {
+      const l = el("label", "chk"), i = el("input");
+      i.type = "checkbox"; i.dataset.k = k; i.checked = S.controls[k];
+      i.onchange = () => act("settings", { controls: { [k]: i.checked } });
+      l.append(i, t); $("#controls").append(l);
+    });
+
+    $("#tbl").onchange = render;
+    $("#live-toggle").onclick = e => { live = !live; e.currentTarget.setAttribute("aria-pressed", live); e.currentTarget.textContent = live ? "LIVE" : "PAUSED"; };
+    $("#palette-btn").onclick = openPalette;
+    $("#pal").onclick = e => { if (e.target.id === "pal") closePalette(); };
+    $("#pal-q").oninput = () => { palSel = 0; drawPalette(); };
+    $("#tl-q").oninput = e => { tlQuery = e.target.value; renderTimeline(); };
+    $("#tamper").onclick = () => act("tamper_ledger");
+    $("#reset").onclick = async () => { await act("reset"); run = null; mwHistory = []; vHistory = []; drawPipeline(); };
+    $("#quick-reset-btn").onclick = async () => { await act("reset"); run = null; mwHistory = []; vHistory = []; drawPipeline(); };
+    $("#open-asset-studio-btn").onclick = () => go("Asset Plug-Ins");
+    $("#clear-all-assets-btn").onclick = async () => {
+      const m = S.assets_manifest || {};
+      for (const k of Object.keys(m)) await api("/api/clear_asset", { slot: k });
+      say("All custom asset images cleared back to schematic.", false);
+      await refresh();
+    };
+
+    $("#copilot-send").onclick = () => askCopilot();
+    $("#copilot-q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); askCopilot(); } };
+    $("#btn-model-verify").onclick = async () => { try { await api("/api/ai/model_verify", {}); await refresh(); say("Model signature verified.", false); } catch (e) { say(e.message, true); } };
+    $("#btn-model-tamper").onclick = async () => { try { const r = await api("/api/ai/model_tamper_test", {}); await refresh(); say(`Tamper test: ${r.status} (fail-safe=${r.failsafe_active})`, !r.verified); } catch (e) { say(e.message, true); } };
+    $("#btn-model-restore").onclick = async () => { try { await api("/api/ai/model_tamper_test", { restore: true }); await refresh(); say("Signed model restored and verified.", false); } catch (e) { say(e.message, true); } };
+    $("#btn-run-dlab").onclick = runDetectionLabSuite;
+    $("#btn-run-corr-eval").onclick = runCorrelatorEval;
+    $("#btn-run-assurance").onclick = runAssuranceSuiteUI;
+    [
+      "Show correlated attack chains and MITRE ICS",
+      "Check security posture monitor",
+      "Why was the last command blocked?",
+      "Check for telemetry FDI anomalies",
+      "Summarize thermal and voltage margin",
+      "Check LOTO safety and audit chain"
+    ].forEach(p => $("#copilot-prompts").append(button(p, () => askCopilot(p), "chip")));
+
+    $("#modal-close").onclick = () => $("#asset-modal").close();
+    $("#modal-upload").onclick = async () => {
+      const f = $("#modal-file").files[0];
+      if (f && activeModalSlot) {
+        const uploaded = await uploadFileToSlot(activeModalSlot, f);
+        if (uploaded) $("#asset-modal").close();
+      } else say("Choose an image file first.", true);
+    };
+    $("#modal-clear").onclick = async () => {
+      if (activeModalSlot) {
+        await act("clear_asset", { slot: activeModalSlot });
+        $("#asset-modal").close();
+      }
+    };
+
+    $("#bench").onclick = async () => {
+      say("Running full B0/B1/B2 architecture benchmark...");
+      try { bench = await api("/api/matrix", {}); showBench(); say("Benchmark complete."); }
+      catch (e) { say(e.message, true); }
+    };
+    $("#bench-csv").onclick = () => {
+      const rows = [["scenario", "benign", ...Object.keys(META.modes)]];
+      Object.entries(bench.rows).forEach(([id, r]) => rows.push([id, META.scenarios[id].benign, ...Object.keys(META.modes).map(m => r[m].breach ? "breach" : r[m].false_positive ? "false_positive" : "ok")]));
+      const a = el("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" })); a.download = "vajra_benchmark.csv"; a.click();
+    };
+
+    Object.entries(META.scenarios).forEach(([id, sc]) => {
+      const playScenario = async () => {
+        const j = await act("scenario", { id });
+        if (!j) return;
+        $("#scenario-out").replaceChildren(card(j.ok ? "ok" : "bad", j.message, ...j.result.steps));
+        say(j.message, !j.ok);
+        await refresh();
+      };
+      const c = card(sc.benign ? "ok" : "warn", sc.title, sc.module + (sc.benign ? " · Benign" : " · Attack"), "Vector: " + sc.attack, "Detection: " + sc.detect, "Response: " + sc.respond);
+      c.append(button("PLAY SCENARIO", async () => { await playScenario(); go("Command Pipeline"); }));
+      $("#scenarios").append(c);
+
+      const qc = card(sc.benign ? "ok" : "warn", sc.title, sc.module);
+      qc.append(button("RUN ON SLD", playScenario));
+      $("#quick-scenarios").append(qc);
+    });
+  }
+
+  go(initialView());
+  if (S.last_run) { run = S.last_run; shown = 99; }
+  drawPipeline();
+  if (!pollTimer) {
+    pollTimer = setInterval(() => { if (live && USER) refresh().catch(() => say("Server connection lost", true)); }, 1400);
+  }
+}
+
+[
+  ["admin", "vajra-admin-2026", "ADMIN"],
+  ["operator", "vajra-ops-2026", "OPERATOR"],
+  ["grid-lead", "vajra-lead-2026", "APPROVER"],
+  ["analyst", "vajra-sec-2026", "ANALYST"]
+].forEach(([u, p, r]) => {
+  $("#auth-demos").append(button(`${u} (${r})`, () => {
+    $("#auth-user").value = u;
+    $("#auth-pass").value = p;
+  }, "chip"));
+});
+
+$("#auth-form").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await api("/api/auth/login", { username: $("#auth-user").value, password: $("#auth-pass").value });
+    USER = res.user;
+    updateAuthUI();
+    hideAuthOverlay();
+    await bootApp();
+    say(`Signed in as ${USER.username} (${USER.role})`, false);
+  } catch (err) {
+    showAuthOverlay(err.message);
+  }
+};
+
+$("#logout-btn").onclick = async () => {
+  await api("/api/auth/logout", {}).catch(() => {});
+  USER = null;
+  updateAuthUI();
+  showAuthOverlay("Signed out.");
+};
+
+(async () => {
+  const me = await api("/api/auth/me");
+  if (me.authenticated && me.user) {
+    USER = me.user;
+    updateAuthUI();
+    hideAuthOverlay();
+    await bootApp();
+  } else {
+    updateAuthUI();
+    showAuthOverlay();
+  }
+})().catch(e => say("Initialization failed: " + e.message, true));
+</script>
+</body>
+</html>
