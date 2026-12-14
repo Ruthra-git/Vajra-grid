@@ -5,6 +5,14 @@
 5. **Detection Lab:** Click **`RUN DETECTION LAB & EVASION SWEEP`** and **`EVALUATE THREAT CORRELATOR (26 SCENARIOS)`** to view held-out AUROC/bootstrap CIs, the phantom-load evasion curve SVG, baseline ablation, and 26-scenario Correlator accuracy (`100%`).
 6. **Security Assurance:** Click **`RUN 2,800-SEQUENCE ASSURANCE & MUTATION SUITE`** to verify all 7 independent invariants and `7/7` (`100%`) disabled-control mutation detection.
 ---
+
+
+Hardware file for verification and versatility :
+1.** Hardware engineering**: ESP32-S3-based physical interlock PCB with isolated field inputs and secure-element integration.
+2. **Electrical simulation**: MATLAB/Simulink feeder digital twin for inrush-current analysis, staggered switching and physical-state verification.
+Drive link for hardware work :
+**https://drive.google.com/drive/u/0/folders/1UUU7t6BWtVB-SdJwfOCDNap7EwUSTMnP**
+
 ## Automated Verification Commands
 From `vajra_grid_unified_app/`:
 ```powershell
